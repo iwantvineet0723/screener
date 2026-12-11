@@ -117,12 +117,13 @@ details li{margin:4px 0}
     <h2>Signal engine</h2>
     <p class="lead" style="margin:0">Trend pullback strategy, 5-min chart, Gold (PAXG) aur BTC, 24x7 live Binance data. Har signal ke saath entry, SL aur target. 1R profit par SL breakeven pe shift.</p>
     <div class="ctl">
-      <label for="rr" class="mut sm">Target</label>
-      <select id="rr"><option value="1">1:1</option><option value="1.5" selected>1:1.5</option><option value="2">1:2</option></select>
+      <label for="ver" class="mut sm">Version</label>
+      <select id="ver"></select>
       <label for="pf" class="mut sm">Pair</label>
       <select id="pf"><option value="">Sab pairs</option></select>
       <button class="pill" id="notif" aria-pressed="false">Naye signal par alert</button>
     </div>
+    <div id="rrTxt" class="sm" style="margin-top:8px;color:var(--amb)"></div>
     <div id="engMsg" class="mut sm">Binance se data load ho raha hai…</div>
 
     <h3 style="margin-top:22px;font:600 18px 'Space Grotesk',sans-serif">Abhi chal rahe trades</h3>
@@ -137,6 +138,10 @@ details li{margin:4px 0}
     <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Latest signals</h3>
     <div class="scroll panel" style="margin-top:10px"><table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Side</th><th>Entry</th><th>SL</th><th>TP</th><th>Result</th></tr></thead><tbody id="recent"></tbody></table></div>
 
+    <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Kaunsa version best? (30 din, fees ke baad)</h3>
+    <p class="sm mut" style="margin:4px 0 0">✓ = Gold aur BTC dono par profit. Highlighted row abhi live chal raha hai. Version upar se badal sakte ho.</p>
+    <div class="scroll panel" style="margin-top:10px"><table><thead><tr><th>Version</th><th>Per din</th><th>Win</th><th>BE</th><th>Loss</th><th>Gold R</th><th>BTC R</th><th>Total R</th></tr></thead><tbody id="vars"></tbody></table></div>
+
     <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Pair-wise result</h3>
     <div class="scroll panel" style="margin-top:10px"><table><thead><tr><th>Pair</th><th>Trades</th><th>Win%</th><th>BE%</th><th>Loss%</th><th>Net R</th></tr></thead><tbody id="pairs"></tbody></table></div>
 
@@ -147,11 +152,11 @@ details li{margin:4px 0}
         <li><b>Pullback:</b> pichli 3 candles mein se kisi ne EMA 20 ko touch kiya ho.</li>
         <li><b>Entry:</b> green candle EMA 20 ke upar close ho aur RSI 50–70 ke beech (Sell mein red candle, RSI 30–50).</li>
         <li><b>SL:</b> pichli 5 candles ka low (Sell mein high). Risk 0.5–2.5 ATR ke bahar ho to trade skip.</li>
-        <li><b>Target:</b> chuna hua RR (default 1.5R). 1R profit aate hi SL entry pe (BE).</li>
+        <li><b>1h trend filter (B–H):</b> 1-hour chart par bhi EMA 20 &gt; EMA 50 aur price upar (Sell ulta).</li><li><b>ATR SL (C, D, F, G, H):</b> SL = 2 ya 2.5 × ATR. "Min 0.5%" = SL kam se kam 0.5% door, taaki fees chhoti rahe.</li><li><b>Target:</b> 1.5R (H mein 2R). 1R profit aate hi SL entry pe (BE).</li>
         <li><b>Time exit:</b> 3 ghante mein na SL na TP, to market pe band.</li>
         <li>Ek pair par ek time pe ek hi trade. Ek candle mein SL aur TP dono touch hon to loss maana gaya.</li>
       </ul>
-      <p class="sm mut">Fees/spread shaamil nahi hain (Binance ~0.1% per side). Pichla result aage ki guarantee nahi hai. Ye financial advice nahi hai.</p>
+      <p class="sm mut">Har trade ke R mein Binance fees (0.1% entry + 0.1% exit) ghata di gayi hai; isliye BE trade thoda minus dikhega. Pichla result aage ki guarantee nahi hai. Ye financial advice nahi hai.</p>
     </details>
   </div>
 </section>
@@ -360,10 +365,31 @@ function rsi(c,n=14){const o=Array(c.length).fill(50);let g=0,l=0;
     if(i>=n)o[i]=l===0?100:100-100/(1+g/l)}return o}
 function atr(b,n=14){const o=[];let a=0;for(let i=0;i<b.length;i++){const tr=i?Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c)):b[i].h-b[i].l;
   a=i<n?(a*i+tr)/(i+1):(a*(n-1)+tr)/n;o.push(a)}return o}
-function run(sym){
-  const b=data[sym]||[];if(b.length<300)return [];
-  const c=b.map(x=>x.c),e20=ema(c,20),e50=ema(c,50),r=rsi(c),at=atr(b),T=[];let tr=null;
-  const start=b.length-DAYS*288;
+const FEE=0.001;
+const VARS=[
+ {id:'A',nm:'Purana (5m, bina filter)',tf:5,htf:0,sl:'sw',k:0,rr:1.5,mr:0},
+ {id:'B',nm:'5m + 1h trend',tf:5,htf:1,sl:'sw',k:0,rr:1.5,mr:0},
+ {id:'C',nm:'5m + 1h trend + 2 ATR SL',tf:5,htf:1,sl:'atr',k:2,rr:1.5,mr:0},
+ {id:'D',nm:'5m + 1h trend + 2 ATR + min 0.5% SL',tf:5,htf:1,sl:'atr',k:2,rr:1.5,mr:.005},
+ {id:'E',nm:'15m + 1h trend',tf:15,htf:1,sl:'sw',k:0,rr:1.5,mr:0},
+ {id:'F',nm:'15m + 1h trend + 2 ATR SL',tf:15,htf:1,sl:'atr',k:2,rr:1.5,mr:0},
+ {id:'G',nm:'15m + 1h trend + 2 ATR + min 0.5% SL',tf:15,htf:1,sl:'atr',k:2,rr:1.5,mr:.005},
+ {id:'H',nm:'15m + 1h trend + 2.5 ATR, target 2R',tf:15,htf:1,sl:'atr',k:2.5,rr:2,mr:.005}];
+let cfg=null;
+function agg(b,ms){const o=[];let cur=null;for(const x of b){const s=x.t-x.t%ms;
+  if(!cur||cur.t!==s){cur&&o.push(cur);cur={t:s,o:x.o,h:x.h,l:x.l,c:x.c,ct:x.ct,n:1}}else{cur.h=Math.max(cur.h,x.h);cur.l=Math.min(cur.l,x.l);cur.c=x.c;cur.ct=x.ct;cur.n++}}
+  if(cur&&cur.n===ms/300000)o.push(cur);return o}
+const cache={};
+function run(sym,v){
+  v=v||cfg;const raw=data[sym]||[];if(raw.length<600)return [];
+  const ck=sym+v.id+v.rr+raw.length+raw[raw.length-1].t;if(cache[ck])return cache[ck];
+  const b=v.tf===5?raw:agg(raw,v.tf*60000),per=1440/v.tf;
+  const c=b.map(x=>x.c),e20=ema(c,20),e50=ema(c,50),r=rsi(c),at=atr(b),T=[];
+  let hU=null,hD=null;
+  if(v.htf){const h=agg(raw,3600000),hc=h.map(x=>x.c),h20=ema(hc,20),h50=ema(hc,50);hU=[];hD=[];let j=-1;
+    for(let i=0;i<b.length;i++){while(j+1<h.length&&h[j+1].ct<=b[i].ct)j++;
+      hU.push(j>=50&&h20[j]>h50[j]&&hc[j]>h50[j]);hD.push(j>=50&&h20[j]<h50[j]&&hc[j]<h50[j])}}
+  let tr=null;const start=b.length-DAYS*per,TO=Math.round(180/v.tf);
   for(let i=Math.max(60,start);i<b.length;i++){
     const x=b[i];
     if(tr){
@@ -371,27 +397,43 @@ function run(sym){
       if(L?x.l<=tr.sl:x.h>=tr.sl){done=tr.be?'BE':'LOSS';px=tr.sl}
       else if(L?x.h>=tr.tp:x.l<=tr.tp){done='WIN';px=tr.tp}
       else{if(!tr.be&&(L?x.h>=tr.e+tr.risk:x.l<=tr.e-tr.risk)){tr.be=true;tr.sl=tr.e}
-        if(i-tr.i>=36){px=x.c;const R=(L?px-tr.e:tr.e-px)/tr.risk;done=R>0.05?'TIME+':R<-0.05?'TIME-':'BE'}}
-      if(done){tr.res=done;tr.x=px;tr.xt=x.ct;tr.R=done==='WIN'?rr:done==='LOSS'?-1:done==='BE'?0:(L?px-tr.e:tr.e-px)/tr.risk;T.push(tr);tr=null}
+        if(i-tr.i>=TO){px=x.c;const R=(L?px-tr.e:tr.e-px)/tr.risk;done=R>0.05?'TIME+':R<-0.05?'TIME-':'BE'}}
+      if(done){tr.res=done;tr.x=px;tr.xt=x.ct;const g=done==='WIN'?v.rr:done==='LOSS'?-1:done==='BE'?0:(L?px-tr.e:tr.e-px)/tr.risk;
+        tr.R=g-tr.fee;T.push(tr);tr=null}
       continue}
-    const up=e20[i]>e50[i]&&x.c>e50[i],dn=e20[i]<e50[i]&&x.c<e50[i];
+    let up=e20[i]>e50[i]&&x.c>e50[i],dn=e20[i]<e50[i]&&x.c<e50[i];
+    if(v.htf){up=up&&hU[i];dn=dn&&hD[i]}
     const tB=[1,2,3].some(k=>b[i-k].l<=e20[i-k]),tS=[1,2,3].some(k=>b[i-k].h>=e20[i-k]);
     let side=null;
     if(up&&tB&&x.c>x.o&&x.c>e20[i]&&r[i]>50&&r[i]<70)side='BUY';
     else if(dn&&tS&&x.c<x.o&&x.c<e20[i]&&r[i]<50&&r[i]>30)side='SELL';
     if(!side)continue;
-    const w=b.slice(i-4,i+1),sl=side==='BUY'?Math.min(...w.map(y=>y.l)):Math.max(...w.map(y=>y.h));
-    const risk=Math.abs(x.c-sl);if(risk<0.5*at[i]||risk>2.5*at[i])continue;
-    tr={sym,side,i,t:x.ct,e:x.c,sl,sl0:sl,risk,tp:side==='BUY'?x.c+rr*risk:x.c-rr*risk,be:false};
+    let risk;
+    if(v.sl==='atr')risk=v.k*at[i];
+    else{const w=b.slice(i-4,i+1),s=side==='BUY'?Math.min(...w.map(y=>y.l)):Math.max(...w.map(y=>y.h));risk=Math.abs(x.c-s);if(risk<0.5*at[i]||risk>2.5*at[i])continue}
+    if(v.mr&&risk<v.mr*x.c)risk=v.mr*x.c;
+    const sl=side==='BUY'?x.c-risk:x.c+risk;
+    tr={sym,side,i,t:x.ct,e:x.c,sl,sl0:sl,risk,tp:side==='BUY'?x.c+v.rr*risk:x.c-v.rr*risk,be:false,fee:2*FEE*x.c/risk};
   }
   if(tr){tr.res='OPEN';T.push(tr)}
-  return T}
+  return cache[ck]=T}
+function stats(T){const d=T.filter(t=>t.res!=='OPEN'),n=d.length,f=k=>d.filter(t=>k.includes(t.res)).length;
+  return {n,w:f(['WIN','TIME+']),be:f(['BE']),l:f(['LOSS','TIME-']),net:d.reduce((s,t)=>s+t.R,0)}}
+function pickBest(){let best=null,bs=-1e9;
+  for(const v of VARS){const s=PAIRS.map(p=>stats(run(p[0],v)));const ok=s.every(x=>x.net>0);const tot=s.reduce((a,x)=>a+x.net,0);
+    const sc=(ok?1e6:0)+tot;if(sc>bs){bs=sc;best=v}}return best}
+function renderVars(){
+  $('vars').innerHTML=VARS.map(v=>{const s=PAIRS.map(p=>stats(run(p[0],v))),n=s.reduce((a,x)=>a+x.n,0),pc=k=>n?Math.round(s.reduce((a,x)=>a+x[k],0)/n*100):0,net=s.reduce((a,x)=>a+x.net,0),ok=s.every(x=>x.net>0);
+    return `<tr${v===cfg?' style="background:rgba(34,240,214,.08)"':''}><td><b>${v.id}</b> ${esc(v.nm)}</td><td class="n">${(n/DAYS).toFixed(1)}</td><td class="n W">${pc('w')}%</td><td class="n E">${pc('be')}%</td><td class="n L">${pc('l')}%</td>${s.map(x=>`<td class="n ${x.net>=0?'W':'L'}">${(x.net>=0?'+':'')+x.net.toFixed(1)}</td>`).join('')}<td class="n ${net>=0?'W':'L'}"><b>${(net>=0?'+':'')+net.toFixed(1)}</b>${ok?' ✓':''}</td></tr>`}).join('')}
 function fp(v){const a=Math.abs(v);return v.toFixed(a>=1000?2:a>=10?3:a>=1?4:6)}
 function ist(t){return new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})}
 const name=s=>(PAIRS.find(p=>p[0]===s)||[s,s])[1];
 const lab={WIN:['Target hit','W'],LOSS:['SL hit','L'],BE:['Breakeven','E'],'TIME+':['Time exit +','R'],'TIME-':['Time exit −','R'],OPEN:['Running','R']};
 function render(){
+  if(!cfg){cfg=pickBest();$('ver').value=cfg.id}
+  renderVars();
   const all=PAIRS.filter(p=>!sel||p[0]===sel).flatMap(p=>run(p[0]));
+  $('rrTxt').textContent=`Version ${cfg.id} · target 1:${cfg.rr} · fees (0.1% per side) ghata ke`;
   const open=all.filter(t=>t.res==='OPEN'),done=all.filter(t=>t.res!=='OPEN').sort((a,b)=>a.t-b.t);
   const n=done.length,cnt=k=>done.filter(t=>k.includes(t.res)).length;
   const w=cnt(['WIN','TIME+']),be=cnt(['BE']),l=cnt(['LOSS','TIME-']),net=done.reduce((s,t)=>s+t.R,0);
@@ -422,12 +464,12 @@ async function boot(){
   if(!ok){$('engMsg').innerHTML='Binance data load nahi hua. Internet check karo ya thodi der baad refresh karo.';return}
   render();tickMsg();setInterval(live,60000);
 }
-async function live(){await Promise.all(PAIRS.map(p=>kl(p[0],0,30).then(r=>merge(p[0],r)).catch(()=>{})));render();tickMsg()}
+async function live(){for(const k in cache)delete cache[k];await Promise.all(PAIRS.map(p=>kl(p[0],0,30).then(r=>merge(p[0],r)).catch(()=>{})));render();tickMsg()}
 function tickMsg(){$('engMsg').textContent='Live · last update '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST · har 1 minute auto-update'}
-$('rr').value=String(rr);
+$('ver').innerHTML=VARS.map(v=>`<option value="${v.id}">${v.id}: ${esc(v.nm)}</option>`).join('');
 $('pf').innerHTML+=PAIRS.map(p=>`<option value="${p[0]}">${esc(p[1])}</option>`).join('');
 $('pf').addEventListener('change',e=>{sel=e.target.value;render()});
-$('rr').addEventListener('change',e=>{rr=+e.target.value;render()});
+$('ver').addEventListener('change',e=>{cfg=VARS.find(v=>v.id===e.target.value);render()});
 $('notif').addEventListener('click',async e=>{
   if(!('Notification' in window)){e.target.textContent='Is browser mein alert nahi chalega';return}
   if(!notifOn){const p=await Notification.requestPermission();notifOn=p==='granted'}else notifOn=false;
