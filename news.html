@@ -117,8 +117,8 @@ details li{margin:4px 0}
 <section class="band" id="engine">
   <div class="wrap">
     <h2>Signal engine</h2>
-    <p class="lead" style="margin:0">Live strategy: <b style="color:var(--sky)" id="stratName">EMA 20/100 (1h) + daily filter, SL 3 ATR, target 2R</b>. Neeche 2020 se ab tak ka asli result fees ke baad khud dikhta hai.</p>
-    <div class="ctl"><button class="pill" id="notif" aria-pressed="false">Naye signal par alert</button></div>
+    <p class="lead" style="margin:0">Live strategy: <b style="color:var(--sky)" id="stratName">EMA 20/100 (1h) + daily filter, SL 3 ATR, target 2R</b>. Neeche 2020 se ab tak ka asli result, chune hue trading cost ke baad, khud dikhta hai.</p>
+    <div class="ctl"><label for="cost" class="mut sm">Trading cost</label><select id="cost"><option value="prop">Prop firm (Gold 0.02%, BTC 0.05% per side)</option><option value="bin">Binance (0.1% per side)</option></select><button class="pill" id="notif" aria-pressed="false">Naye signal par alert</button></div>
     <div class="panel" style="margin-top:16px;padding:14px">
       <h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:0">Auto strategy finder</h3>
       <p class="sm mut" style="margin:6px 0 10px">288 combinations (EMA, 1h/4h, SL, target, filter) try karta hai. Sirf pehle 70% data par chunta hai, last 30% naye data par check karta hai. Shart: 40%+ win rate, dono pairs par profit. PASS wali strategies mein se jiska <b>prop pass chance</b> sabse zyada ho (neeche simulator ki settings ke hisaab se), wo apne aap engine mein lag jaati hai. Har 7 din mein page khulne par ye khud dobara search karta hai.</p>
@@ -392,6 +392,8 @@ const closed=a=>a.filter(x=>x.ct<Date.now());
 const ema=(a,n)=>{const k=2/(n+1),o=[];let e=a[0];a.forEach((v,i)=>{e=i?v*k+e*(1-k):v;o.push(e)});return o};
 const sma=(a,n)=>{const o=[];let s=0;a.forEach((v,i)=>{s+=v;if(i>=n)s-=a[i-n];o.push(i>=n-1?s/n:NaN)});return o};
 const atrA=(b,n=14)=>{const o=[];let a=0;b.forEach((x,i)=>{const tr=i?Math.max(x.h-x.l,Math.abs(x.h-b[i-1].c),Math.abs(x.l-b[i-1].c)):x.h-x.l;a=i<n?(a*i+tr)/(i+1):(a*(n-1)+tr)/n;o.push(a)});return o};
+let CM='prop';try{CM=localStorage.getItem('nst-cost')||'prop'}catch(e){}
+const cost=sym=>CM==='prop'?(sym==='PAXGUSDT'?0.0002:0.0005):FEE;
 const DEF={tf:'1h',fast:20,slow:100,k:3,tp:2,flt:1};
 let P=DEF;try{const v=JSON.parse(localStorage.getItem('nst-strat')||'null');if(v&&v.tf)P=v}catch(e){}
 const EC={};
@@ -410,7 +412,7 @@ function run(sym,p){
       if(up?x.l<=tr.sl:x.h>=tr.sl){px=up?Math.min(x.o,tr.sl):Math.max(x.o,tr.sl);why='SL hit'}
       else if(tr.tp&&(up?x.h>=tr.tp:x.l<=tr.tp)){px=tr.tp;why='Target hit'}
       else if(up?f[i]<s[i]:f[i]>s[i]){px=x.c;why='EMA cross exit'}
-      if(px!==null){tr.x=px;tr.xt=x.ct;tr.why=why;tr.R=tr.d*(px-tr.e)/tr.risk-2*FEE*tr.e/tr.risk;T.push(tr);tr=null}
+      if(px!==null){tr.x=px;tr.xt=x.ct;tr.why=why;tr.R=tr.d*(px-tr.e)/tr.risk-2*cost(sym)*tr.e/tr.risk;T.push(tr);tr=null}
       continue}
     let dir=0;if(L(i)&&!L(i-1))dir=1;else if(S(i)&&!S(i-1))dir=-1;
     if(dir){const risk=p.k*a[i];tr={sym,d:dir,t:x.ct,e:x.c,sl:x.c-dir*risk,tp:p.tp?x.c+dir*p.tp*risk:0,risk}}}
@@ -474,11 +476,12 @@ async function findStrat(){
   const top=ok.slice(0,8);top.forEach(r=>{r.pt=r.te.every(x=>x.net>0);if(r.pt){const T=PAIRS.flatMap(q=>run(q[0],r.p).filter(t=>!t.open));r.pc=passChance(T)}});
   const cand=top.filter(r=>r.pt).sort((a,b)=>b.pc-a.pc),pick=cand[0];
   $('fT').innerHTML=top.map(r=>`<tr${r===pick?' style="background:rgba(34,240,214,.10)"':''}><td>${esc(desc(r.p))}</td><td class="n">${Math.round((r.tr[0].w+r.tr[1].w)/2)}%</td><td class="n">${r.sc.toFixed(2)}</td><td class="n">${r.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${r.te.map(x=>sg(x.net)).join(' / ')}</td><td class="${r.pt?'pass':'fail'}">${r.pt?'✓ PASS':'Fail'}</td><td class="n">${r.pt?r.pc+'%':'–'}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">Koi strategy 40%+ win rate ke saath train par profit nahi de payi.</td></tr>';
-  try{localStorage.setItem('nst-last',String(Date.now()))}catch(e){}
+  try{localStorage.setItem('nst-last',String(Date.now()));localStorage.setItem('nst-costrun',CM)}catch(e){}
   if(pick){P=pick.p;try{localStorage.setItem('nst-strat',JSON.stringify(P))}catch(e){}render();
     $('fMsg').textContent=`${G.length} strategies test hui. Best jo naye data par bhi PASS hui, wo engine mein laga di (prop pass chance ${pick.pc}%): ${desc(P)}.`}
   else $('fMsg').textContent=`${G.length} strategies test hui, lekin top wali naye data (Test) par pass nahi hui. Engine purani strategy par hi hai.`;
   btn.disabled=false;btn.textContent='Dobara dhundo'}
+$('cost').value=CM;$('cost').addEventListener('change',e=>{CM=e.target.value;try{localStorage.setItem('nst-cost',CM)}catch(x){}render();$('fMsg').textContent='Cost badal gaya. Naye cost ke hisaab se "Dobara dhundo" dabao.'});
 $('fRun').addEventListener('click',()=>{if(!D['BTCUSDT1h']){$('fMsg').textContent='Pehle data load hone do…';return}findStrat()});
 $('fReset').addEventListener('click',()=>{P=DEF;try{localStorage.removeItem('nst-strat')}catch(e){}render();$('fMsg').textContent='Default strategy wapas laga di.'});
 async function prices(){await Promise.all(PAIRS.map(p=>q(`/api/v3/ticker/price?symbol=${p[0]}`).then(r=>px[p[0]]=+r.price).catch(()=>{})))}
@@ -488,7 +491,8 @@ async function boot(){
   catch(e){$('engMsg').textContent='Binance data load nahi hua. Internet check karke page refresh karo.';return}
   await prices();render();stamp();
   let last=0;try{last=+localStorage.getItem('nst-last')||0}catch(e){}
-  if(Date.now()-last>7*864e5){$('fMsg').textContent='Hafte ki automatic strategy search chal rahi hai…';findStrat()}else $('fMsg').textContent='Last search: '+new Date(last).toLocaleDateString('en-IN')+'. Agli automatic search 7 din baad.';
+  let cm0='';try{cm0=localStorage.getItem('nst-costrun')}catch(e){}
+  if(Date.now()-last>7*864e5||cm0!==CM){$('fMsg').textContent='Hafte ki automatic strategy search chal rahi hai…';findStrat()}else $('fMsg').textContent='Last search: '+new Date(last).toLocaleDateString('en-IN')+'. Agli automatic search 7 din baad.';
   setInterval(async()=>{await prices();
     await Promise.all(PAIRS.flatMap(p=>['1h','4h','1d'].map(iv=>q(`/api/v3/klines?symbol=${p[0]}&interval=${iv}&limit=5`).then(r=>put(p[0]+iv,r.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],ct:+a[6]})))).catch(()=>{}))));
     render();stamp()},60000);
