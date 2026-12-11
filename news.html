@@ -183,13 +183,15 @@ details li{margin:4px 0}
 
 
     <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Prop firm challenge simulator</h3>
-    <p class="sm mut" style="margin:4px 0 0">Is strategy ke asli trades (2020 se) ko random order mein 3000 baar chala ke dekha jaata hai ki challenge kitni baar pass hota. Apni prop firm ke rules daalo.</p>
+    <p class="sm mut" style="margin:4px 0 0">Is strategy ke asli trades (2020 se) ko random order mein 3000 baar chala ke dekha jaata hai ki challenge kitni baar pass hota. Apna account size aur prop firm ke rules daalo. (Pass chance aur time account size se nahi badalte, kyunki sab % mein hai; account size se sirf dollar amount badalta hai.)</p>
     <div class="ctl">
+      <label for="pAcc" class="mut sm">Account</label><select id="pAcc"><option value="5000">$5,000</option><option value="10000">$10,000</option><option value="25000">$25,000</option><option value="50000" selected>$50,000</option><option value="100000">$100,000</option><option value="200000">$200,000</option></select>
       <label for="pRisk" class="mut sm">Risk/trade</label><select id="pRisk"><option>0.25</option><option>0.5</option><option>0.75</option><option selected>1</option><option>1.5</option></select>
       <label for="pTgt" class="mut sm">Target %</label><select id="pTgt"><option>5</option><option selected>8</option><option>10</option></select>
       <label for="pDD" class="mut sm">Max loss %</label><select id="pDD"><option>6</option><option>8</option><option selected>10</option><option>12</option></select>
       <label for="pTime" class="mut sm">Time</label><select id="pTime"><option value="1" selected>1 mahina</option><option value="2">2 mahine</option><option value="3">3 mahine</option><option value="0">Koi limit nahi</option></select>
     </div>
+    <div class="eng-top" id="pAccOut" style="margin-bottom:10px"></div>
     <div class="eng-top" id="pOut"></div>
     <div id="pCurve"></div>
     <p class="sm" id="pTxt" style="color:var(--amb)"></p>
@@ -531,9 +533,12 @@ function prop(){const R=lastDone.map(t=>t.R);if(R.length<20){$('pOut').innerHTML
   for(let k=0;k<N;k++){let eq=0,n=0;while(n<lim){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){pass++;tr.push(n);break}if(eq<=-dd){fail++;break}}}
   tr.sort((a,b)=>a-b);const med=tr.length?tr[tr.length>>1]:0,pp=Math.round(pass/N*100);
   $('pOut').innerHTML=[['Pass chance',pp+'%'],['Fail chance',Math.round(fail/N*100)+'%'],['Time khatam',Math.round((N-pass-fail)/N*100)+'%'],['Pass ke liye trades',med?'~'+med:'–'],['Lagbhag time',med?'~'+Math.round(med/pace)+' mahine':'–']].map(k=>`<div class="panel kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+  {const A=+$('pAcc').value,f=v=>'$'+Math.round(v).toLocaleString('en-US');let acc='';try{localStorage.setItem('nst-acc',String(A))}catch(e){}
+   $('pAccOut').innerHTML=[['Account',f(A)],['Har trade ka risk',f(A*r/100)],['Target (pass)',f(A*tg/100)],['Max loss limit',f(A*dd/100)],['Pass ke liye',med?'~'+med+' trades':'–'],['Kitna time',med?'~'+Math.max(1,Math.round(med/pace))+' mahine':'–']].map(k=>`<div class="panel kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');}
   $('pCurve').innerHTML='<div class="sm mut" style="margin-top:14px">Mahine ke hisaab se pass chance % (kitne mahine ke andar pass, is strategy aur upar ki settings ke saath):</div>'+curveBars(passCurve(lastDone));
   $('pTxt').textContent=(tm?`Is time mein sirf ~${lim} trades aayenge. `:'')+(pp>=60?'Achha chance. Kam risk = zyada time lekin safe.':pp>=40?'Theek chance. Risk 0.5% ya kam rakho.':'Kam chance. Risk kam karo ya target chhota wala challenge lo.');}
-['pRisk','pTgt','pDD','pTime'].forEach(id=>$(id).addEventListener('change',prop));
+try{const v=localStorage.getItem('nst-acc');if(v)$('pAcc').value=v}catch(e){}
+['pAcc','pRisk','pTgt','pDD','pTime'].forEach(id=>$(id).addEventListener('change',prop));
 
 function passChance(T,tmO){const R=T.map(t=>t.R);if(R.length<20)return 0;const t0=Math.min(...T.map(t=>t.t));const g=id=>+$(id).value,r=g('pRisk'),tg=g('pTgt'),dd=g('pDD'),tm=tmO!==undefined?tmO:g('pTime'),months=(Date.now()-t0)/2.63e9,lim=tm?Math.max(1,Math.round(R.length/months*tm)):400;let pass=0;
   for(let k=0;k<2000;k++){let eq=0,n=0;while(n<lim){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){pass++;break}if(eq<=-dd)break}}return Math.round(pass/20)}
