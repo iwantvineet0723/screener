@@ -115,7 +115,7 @@ details li{margin:4px 0}
 <section class="band" id="engine">
   <div class="wrap">
     <h2>Signal engine</h2>
-    <p class="lead" style="margin:0">Trend pullback strategy, 5-min chart, 12 pairs. Har signal ke saath entry, SL aur target. 1R profit par SL breakeven pe shift.</p>
+    <p class="lead" style="margin:0">Trend pullback strategy, 5-min chart, Gold (PAXG) aur BTC, 24x7 live Binance data. Har signal ke saath entry, SL aur target. 1R profit par SL breakeven pe shift.</p>
     <div class="ctl">
       <label for="rr" class="mut sm">Target</label>
       <select id="rr"><option value="1">1:1</option><option value="1.5" selected>1:1.5</option><option value="2">1:2</option></select>
@@ -335,7 +335,7 @@ tick();setInterval(tick,15000);
 </script>
 <script>
 {
-const PAIRS=[['PAXGUSDT','Gold (PAXG)'],['BTCUSDT','BTC'],['ETHUSDT','ETH'],['BNBUSDT','BNB'],['SOLUSDT','SOL'],['XRPUSDT','XRP'],['DOGEUSDT','DOGE'],['ADAUSDT','ADA'],['AVAXUSDT','AVAX'],['LINKUSDT','LINK'],['LTCUSDT','LTC'],['TRXUSDT','TRX']];
+const PAIRS=[['PAXGUSDT','Gold (PAXG)'],['BTCUSDT','BTC']];
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com'];
 const DAYS=30,BAR=300000;
 const data={};let sel='',rr=1.5,host=0,seen=new Set(),firstRun=true,notifOn=false;
