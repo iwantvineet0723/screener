@@ -725,7 +725,9 @@ async function amRun(force){const key=avK();if(!key){$('amOut').textContent='Alp
    ['Berozgari',async()=>{const d=ser(await avF('UNEMPLOYMENT','',key));const ch=d[0][1]-(d[3][1]+d[4][1]+d[5][1])/3;return [cl(ch/0.3),`${d[0][1].toFixed(1)}% (${ch>=0?'+':''}${ch.toFixed(1)})`]}],
    ['NFP jobs',async()=>{const d=ser(await avF('NONFARM_PAYROLL','',key));const avg=((d[0][1]-d[1][1])+(d[1][1]-d[2][1])+(d[2][1]-d[3][1]))/3;return [cl((150-avg)/100),`3 mahine avg ${Math.round(avg)}K jobs`]}],
    ['EUR/USD (Dollar)',async()=>{const j=await avF('FX_DAILY','&from_symbol=EUR&to_symbol=USD',key);const t=j['Time Series FX (Daily)']||{},k=Object.keys(t).sort().reverse(),a=+t[k[0]]['4. close'],b=+t[k[Math.min(20,k.length-1)]]['4. close'],pc=(a/b-1)*100;return [cl(pc/1.5),`${a.toFixed(4)} (1 mahine ${pc>=0?'+':''}${pc.toFixed(2)}%: dollar ${pc>0?'kamzor':'mazboot'})`]}]];
-  for(const [n,fn] of tasks){try{const [v,t]=await fn();F.push({n,v,t})}catch(e){F.push({n,v:null,t:'data nahi mila'})}}
+  const old={};if(c&&c.am)c.am.F.forEach(f=>{if(f.v!==null)old[f.n]=f});const slp=ms=>new Promise(z=>setTimeout(z,ms));
+  for(const [n,fn] of tasks){let got=null;for(let tr=0;tr<3&&!got;tr++){try{await slp(tr?4000:1600);const [v,t]=await fn();got={n,v,t}}catch(e){}}
+    F.push(got||old[n]||{n,v:null,t:'data nahi mila (kal dobara try)'});$('amOut').textContent=`Economic data la raha hai… ${F.length}/6`}
   const ok=F.filter(f=>f.v!==null);
   if(!ok.length){$('amOut').textContent='Economic data nahi mila (shayad free limit khatam ya premium). Kal dobara try hoga.'+(c?' Purana result dikha raha hoon.':'');if(c){AM=c.am;amShow(c.at)}return}
   const g=Math.round(ok.reduce((x,f)=>x+f.v,0)/ok.length*100);AM={g,F};try{localStorage.setItem('nst-am',JSON.stringify({at:Date.now(),am:AM}))}catch(e){}amShow(Date.now());cards()}
