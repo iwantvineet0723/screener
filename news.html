@@ -153,17 +153,17 @@ details li{margin:4px 0}
   <div class="wrap">
     <h2>Signal engine</h2>
     <p class="lead" style="margin:0">Live strategy: <b style="color:var(--sky)" id="stratName">EMA 20/100 (1h) + daily filter, SL 3 ATR, target 2R</b>. Neeche 2020 se ab tak ka asli result, chune hue trading cost ke baad, khud dikhta hai.</p>
-    <div class="ctl"><label for="cost" class="mut sm">Trading cost</label><select id="cost"><option value="prop">Prop firm (Gold 0.02%, BTC 0.05% per side)</option><option value="bin">Binance (0.1% per side)</option></select><button class="pill" id="notif" aria-pressed="false">Naye signal par alert</button></div>
+    <div class="ctl"><label for="cost" class="mut sm">Trading cost</label><select id="cost"><option value="prop">Low cost broker (Gold 0.02%, BTC 0.05% per side)</option><option value="bin">Binance (0.1% per side)</option></select><button class="pill" id="notif" aria-pressed="false">Naye signal par alert</button></div>
     <div class="panel" style="margin-top:16px;padding:14px">
-      <h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:0">Auto strategy finder · prop jaldi pass mode</h3>
-      <p class="sm mut" style="margin:6px 0 10px">Gold aur BTC par ~6300 strategies (15m, 1h, 4h · <b>18 strategy types</b> ke ~6900 versions aur <b>har hafte ~1000 nayi</b> (EMA, pullback, Donchian, Bollinger, Supertrend, MACD, inside bar, pichle din/hafte ka high/low, London breakout, NY ORB, Asian fade, liquidity sweep + FVG, Ichimoku, Heikin Ashi, Keltner squeeze, volume spike, VWAP trend/reversion · filters · trailing SL, time exit) aur pichle hafton ki "hall of fame" strategies · alag SL, target, breakeven, filters). Sakht shart: kam se kam 300 asli trades, 55%+ win rate, PF 1.2+, dono pairs par Train (pehla 70%) aur Test (naya 30%) dono mein profit, aur data ke teeno hisson (shuru/beech/aakhri) mein alag alag profit. Inme se jo <b>neeche simulator ki settings</b> (default: 1 mahina) mein sabse zyada pass chance de, wo apne aap engine mein lag jaati hai. Kisi aur ko lagana ho to uski row mein "Lagao" dabao. Har 7 din mein ye search khud dobara chalti hai.</p>
+      <h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:0">Auto strategy finder</h3>
+      <p class="sm mut" style="margin:6px 0 10px">Gold aur BTC par ~6300 strategies (15m, 1h, 4h · <b>18 strategy types</b> ke ~6900 versions aur <b>har hafte ~1000 nayi</b> (EMA, pullback, Donchian, Bollinger, Supertrend, MACD, inside bar, pichle din/hafte ka high/low, London breakout, NY ORB, Asian fade, liquidity sweep + FVG, Ichimoku, Heikin Ashi, Keltner squeeze, volume spike, VWAP trend/reversion · filters · trailing SL, time exit) aur pichle hafton ki "hall of fame" strategies · alag SL, target, breakeven, filters). Sakht shart: kam se kam 300 asli trades, 55%+ win rate, PF 1.2+, dono pairs par Train (pehla 70%) aur Test (naya 30%) dono mein profit, aur data ke teeno hisson (shuru/beech/aakhri) mein alag alag profit. Inme se jiska profit factor achha ho aur trades bhi kaafi hon, wo apne aap engine mein lag jaati hai. Kisi aur ko lagana ho to uske card mein "Lagao" dabao. Har 7 din mein ye search khud dobara chalti hai.</p>
       <div class="ctl" style="margin-top:0"><button id="fRun" style="min-height:46px;padding:0 20px;border-radius:23px;border:0;background:var(--sky);color:#00110e;font-weight:700">Nayi strategy dhundo</button><button class="pill" id="fReset">Default wapas</button></div>
       <div id="fMsg" class="sm mut" style="margin-top:10px"></div>
       <h4 style="margin:14px 0 4px;font:600 15px 'Space Grotesk',sans-serif">Timeframe-wise summary</h4>
       <p class="sm mut" style="margin:0 0 6px">"Profitable" = dono pairs par Train, Test aur teeno periods mein profit (150+ trades). "Pass" = upar ke saath 55%+ win, PF 1.2+, 300+ trades.</p>
       <div class="scroll"><table><thead><tr><th>Timeframe</th><th>Tested</th><th>Profitable</th><th>Pass</th><th>Best win%</th><th>Best PF</th><th>Trades/mahina</th></tr></thead><tbody id="tfT"></tbody></table></div>
       <h4 style="margin:14px 0 4px;font:600 15px 'Space Grotesk',sans-serif">Top strategies</h4>
-      <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Chuno</th><th>Strategy</th><th>Win%</th><th>PF</th><th>Total trades</th><th>Trades/mahina</th><th>Train R Gold / BTC</th><th>Test R Gold / BTC</th><th>Mahine ke hisaab se pass</th><th>1 mahine mein pass</th><th>Bina limit pass</th><th>Bina limit: kitna time</th></tr></thead><tbody id="fT"></tbody></table></div>
+      <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Chuno</th><th>Strategy</th><th>Win%</th><th>PF</th><th>Total trades</th><th>Trades/mahina</th><th>Train R Gold / BTC</th><th>Test R Gold / BTC</th><th>Net R</th><th>Max DD R</th></tr></thead><tbody id="fT"></tbody></table></div>
     </div>
 
     <div id="engMsg" class="mut sm" style="margin-top:10px">Binance se 2020 se ab tak ka data load ho raha hai (30-60 sec)…</div>
@@ -182,19 +182,6 @@ details li{margin:4px 0}
     <p class="sm mut" id="cmp"></p>
 
 
-    <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Prop firm challenge simulator</h3>
-    <p class="sm mut" style="margin:4px 0 0">Is strategy ke asli trades (2020 se) ko random order mein 3000 baar chala ke dekha jaata hai ki challenge kitni baar pass hota. Apna account size aur prop firm ke rules daalo. (Pass chance aur time account size se nahi badalte, kyunki sab % mein hai; account size se sirf dollar amount badalta hai.)</p>
-    <div class="ctl">
-      <label for="pAcc" class="mut sm">Account</label><select id="pAcc"><option value="5000">$5,000</option><option value="10000">$10,000</option><option value="25000">$25,000</option><option value="50000" selected>$50,000</option><option value="100000">$100,000</option><option value="200000">$200,000</option></select>
-      <label for="pRisk" class="mut sm">Risk/trade</label><select id="pRisk"><option>0.25</option><option>0.5</option><option>0.75</option><option selected>1</option><option>1.5</option></select>
-      <label for="pTgt" class="mut sm">Target %</label><select id="pTgt"><option>5</option><option selected>8</option><option>10</option></select>
-      <label for="pDD" class="mut sm">Max loss %</label><select id="pDD"><option>6</option><option>8</option><option selected>10</option><option>12</option></select>
-      <label for="pTime" class="mut sm">Time</label><select id="pTime"><option value="1" selected>1 mahina</option><option value="2">2 mahine</option><option value="3">3 mahine</option><option value="0">Koi limit nahi</option></select>
-    </div>
-    <div class="eng-top" id="pAccOut" style="margin-bottom:10px"></div>
-    <div class="eng-top" id="pOut"></div>
-    <div id="pCurve"></div>
-    <p class="sm" id="pTxt" style="color:var(--amb)"></p>
     <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Latest trades</h3>
     <div class="scroll panel" style="margin-top:10px"><table><thead><tr><th>Entry (IST)</th><th>Pair</th><th>Side</th><th>Entry</th><th>SL</th><th>Exit</th><th>Result</th></tr></thead><tbody id="recent"></tbody></table></div>
 
@@ -213,7 +200,7 @@ details li{margin:4px 0}
         <li><b>Ichimoku:</b> close cloud ke upar nikle aur Tenkan &gt; Kijun = Buy. <b>Heikin Ashi:</b> 3 lagatar green HA candles trend mein = Buy. <b>Keltner squeeze:</b> Bollinger, Keltner ke andar se bahar nikle = breakout ki taraf entry. <b>Volume spike:</b> 2× volume ke saath 20 candle breakout. <b>VWAP trend:</b> trend mein VWAP cross. <b>VWAP reversion:</b> VWAP se 2 ATR door jaake wapas aaye. <b>Pichle hafte ka high/low:</b> breakout.</li>
         <li><b>Filters:</b> "daily filter" = daily close SMA 50 ke same side. "ADX&gt;25" = strong trend. "London/NY time" = sirf IST ~12:30 PM se 10:30 PM ke beech entry.</li>
         <li><b>SL:</b> 1.5–3 × ATR(14). <b>Target:</b> 1R/1.5R/2R. "1R par BE" = 1R profit par SL entry pe. Trend ulta ho jaye to exit.</li>
-        <li><b>Risk:</b> 1% per trade. Prop ka daily loss limit dhyan rakho, din mein 3 loss ho jayein to band.</li>
+        <li><b>Risk:</b> har trade par account ka 1% ya kam. Din mein 3 loss ho jayein to us din band.</li>
       </ul>
       <p class="sm mut">Fees 0.1% entry + 0.1% exit ghata di gayi hain. Pichla result aage ki guarantee nahi. Ye financial advice nahi hai.</p>
     </details>
@@ -502,7 +489,7 @@ function render(){
   $('stratName').textContent=desc(P);
   const all=per.flatMap(x=>x.T),done=all.filter(t=>!t.open).sort((a,b)=>a.xt-b.xt),open=all.filter(t=>t.open);
   const S=st(done),t0=Math.min(...per.map(x=>closed(D[x.p[0]+P.tf])[0].t)),months=(Date.now()-t0)/2.63e9;
-  lastDone=done;lastMonths=months;prop();
+  lastDone=done;lastMonths=months;
   $('kpis').innerHTML=[['Trades',S.n],['Per mahina',(S.n/months).toFixed(1)],['Win',Math.round(S.w)+'%'],['Profit factor',S.pf.toFixed(2)],['Net R',sg(S.net)],['Max DD',S.dd.toFixed(1)+'R']]
     .map(k=>`<div class="panel kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
   const wins=done.filter(t=>t.R>0),loss=done.filter(t=>t.R<=0),aw=wins.reduce((s,t)=>s+t.R,0)/(wins.length||1),al=loss.reduce((s,t)=>s+t.R,0)/(loss.length||1);
@@ -528,32 +515,12 @@ function render(){
 }
 
 let lastDone=[],lastMonths=1;
-function prop(){const R=lastDone.map(t=>t.R);if(R.length<20){$('pOut').innerHTML='';return}
-  const r=+$('pRisk').value,tg=+$('pTgt').value,dd=+$('pDD').value,N=3000,pace=lastDone.length/lastMonths,tm=+$('pTime').value,lim=tm?Math.max(1,Math.round(pace*tm)):400;let pass=0,fail=0,tr=[];
-  for(let k=0;k<N;k++){let eq=0,n=0;while(n<lim){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){pass++;tr.push(n);break}if(eq<=-dd){fail++;break}}}
-  tr.sort((a,b)=>a-b);const med=tr.length?tr[tr.length>>1]:0,pp=Math.round(pass/N*100);
-  $('pOut').innerHTML=[['Pass chance',pp+'%'],['Fail chance',Math.round(fail/N*100)+'%'],['Time khatam',Math.round((N-pass-fail)/N*100)+'%'],['Pass ke liye trades',med?'~'+med:'–'],['Lagbhag time',med?'~'+Math.round(med/pace)+' mahine':'–']].map(k=>`<div class="panel kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
-  {const A=+$('pAcc').value,f=v=>'$'+Math.round(v).toLocaleString('en-US');let acc='';try{localStorage.setItem('nst-acc',String(A))}catch(e){}
-   $('pAccOut').innerHTML=[['Account',f(A)],['Har trade ka risk',f(A*r/100)],['Target (pass)',f(A*tg/100)],['Max loss limit',f(A*dd/100)],['Pass ke liye',med?'~'+med+' trades':'–'],['Kitna time',med?'~'+Math.max(1,Math.round(med/pace))+' mahine':'–']].map(k=>`<div class="panel kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');}
-  $('pCurve').innerHTML='<div class="sm mut" style="margin-top:14px">Mahine ke hisaab se pass chance % (kitne mahine ke andar pass, is strategy aur upar ki settings ke saath):</div>'+curveBars(passCurve(lastDone));
-  $('pTxt').textContent=(tm?`Is time mein sirf ~${lim} trades aayenge. `:'')+(pp>=60?'Achha chance. Kam risk = zyada time lekin safe.':pp>=40?'Theek chance. Risk 0.5% ya kam rakho.':'Kam chance. Risk kam karo ya target chhota wala challenge lo.');}
-try{const v=localStorage.getItem('nst-acc');if(v)$('pAcc').value=v}catch(e){}
-['pAcc','pRisk','pTgt','pDD','pTime'].forEach(id=>$(id).addEventListener('change',prop));
 
-function passChance(T,tmO){const R=T.map(t=>t.R);if(R.length<20)return 0;const t0=Math.min(...T.map(t=>t.t));const g=id=>+$(id).value,r=g('pRisk'),tg=g('pTgt'),dd=g('pDD'),tm=tmO!==undefined?tmO:g('pTime'),months=(Date.now()-t0)/2.63e9,lim=tm?Math.max(1,Math.round(R.length/months*tm)):400;let pass=0;
-  for(let k=0;k<2000;k++){let eq=0,n=0;while(n<lim){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){pass++;break}if(eq<=-dd)break}}return Math.round(pass/20)}
+
 let TOP=[];
 $('fT').addEventListener('click',e=>{const b=e.target.closest('.use');if(!b)return;const r=TOP[+b.dataset.i];if(!r)return;P=r.p;try{localStorage.setItem('nst-strat9',JSON.stringify(P))}catch(x){}render();
   $('fT').querySelectorAll('.use').forEach(x=>{x.textContent='Lagao';x.closest('tr').style.background=''});b.textContent='Live ✓';b.closest('tr').style.background='rgba(34,240,214,.10)';
   $('fMsg').textContent='Aapki chuni strategy engine mein lag gayi: '+desc(P);document.getElementById('engine').scrollIntoView({behavior:'smooth'})});
-function passCurve(T){const R=T.map(t=>t.R);if(R.length<20)return null;const t0=Math.min(...T.map(t=>t.t)),pace=R.length/((Date.now()-t0)/2.63e9),g=id=>+$(id).value,r=g('pRisk'),tg=g('pTgt'),dd=g('pDD'),M=Array(13).fill(0),N=2000,lim=Math.round(pace*12);
-  for(let k=0;k<N;k++){let eq=0,n=0;while(n<lim){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){M[Math.min(12,Math.ceil(n/pace))]++;break}if(eq<=-dd)break}}
-  const C=[];let c=0;for(let m=1;m<=12;m++){c+=M[m];C.push(Math.round(c/N*100))}return C}
-const curveTxt=C=>C?[1,2,3,6,12].map(m=>`${m}m: ${C[m-1]}%`).join(' · '):'–';
-function curveBars(C){if(!C)return'';return `<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:120px;margin-top:10px">${C.map((v,i)=>`<div style="display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center"><span style="font-size:10px;color:var(--ink)">${v}</span><i style="display:block;height:${Math.max(2,v*0.85)}px;background:linear-gradient(180deg,#22f0d6,#0f6e66);border-radius:4px 4px 0 0;box-shadow:0 0 10px rgba(34,240,214,.5)"></i><span class="mut" style="font-size:11px">${i+1}m</span></div>`).join('')}</div>`}
-function passTime(T,pm){const R=T.map(t=>t.R);if(R.length<20||!pm)return null;const g=id=>+$(id).value,r=g('pRisk'),tg=g('pTgt'),dd=g('pDD'),M=[];
-  for(let k=0;k<1500;k++){let eq=0,n=0;while(n<1500){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){M.push(n);break}if(eq<=-dd)break}}
-  if(M.length<150)return null;M.sort((a,b)=>a-b);return M[M.length>>1]/pm}
 async function findStrat(){
   const btn=$('fRun');btn.disabled=true;const G=[];
   for(const tf of ['15m','1h','4h']){const SS=tf==='4h'?[0]:[0,1];
@@ -581,15 +548,15 @@ async function findStrat(){
   const P3=r=>r.p3.every(v=>v>0);
   let lvlW=55,ok=res.filter(r=>r.S.n>=300&&r.S.w>=lvlW&&r.S.pf>=1.2&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0)&&P3(r));
   let relaxed=false;if(!ok.length){relaxed=true;lvlW=50;ok=res.filter(r=>r.S.n>=150&&r.S.w>=lvlW&&r.S.pf>=1.1&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0)&&P3(r))}
-  ok.forEach(r=>{r.p1=passChance(r.A,1);r.pc=passChance(r.A,0);r.mt=passTime(r.A,r.pm);r.cv=passCurve(r.A)});ok.sort((a,b)=>b.p1-a.p1||b.pc-a.pc||b.S.pf-a.S.pf);
+  ok.forEach(r=>{r.sc2=r.S.pf*Math.sqrt(Math.min(r.pm,20))});ok.sort((a,b)=>b.sc2-a.sc2);
   const top=ok.slice(0,10),pick=top[0];TOP=top;
-  $('fT').innerHTML=top.map(r=>`<tr${r===pick?' style="background:rgba(34,240,214,.10)"':''}><td><button class="pill use" data-i="${top.indexOf(r)}">${r===pick?'Live ✓':'Lagao'}</button></td><td>${esc(desc(r.p))}${r.p.hof?' <span class="pass">(hall of fame)</span>':r.p.gen?' <span class="mut">(is hafte ki nayi)</span>':''}</td><td class="n">${Math.round(r.S.w)}%</td><td class="n">${r.S.pf.toFixed(2)}</td><td class="n">${r.S.n}</td><td class="n">${r.pm.toFixed(1)}</td><td class="n">${r.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${r.te.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${curveTxt(r.cv)}</td><td class="n ${r.p1?'pass':'fail'}">${r.p1}%</td><td class="n pass">${r.pc}%</td><td class="n">${r.mt?'~'+Math.max(1,Math.round(r.mt))+' mahine':'pass mushkil'}</td></tr>`).join('')||'<tr><td colspan="12" class="mut">Koi strategy shartein poori nahi kar payi.</td></tr>';
+  $('fT').innerHTML=top.map(r=>`<tr${r===pick?' style="background:rgba(34,240,214,.10)"':''}><td><button class="pill use" data-i="${top.indexOf(r)}">${r===pick?'Live ✓':'Lagao'}</button></td><td>${esc(desc(r.p))}${r.p.hof?' <span class="pass">(hall of fame)</span>':r.p.gen?' <span class="mut">(is hafte ki nayi)</span>':''}</td><td class="n">${Math.round(r.S.w)}%</td><td class="n">${r.S.pf.toFixed(2)}</td><td class="n">${r.S.n}</td><td class="n">${r.pm.toFixed(1)}</td><td class="n">${r.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${r.te.map(x=>sg(x.net)).join(' / ')}</td><td class="n ${r.S.net>=0?'W':'L'}">${sg(r.S.net)}</td><td class="n">${r.S.dd.toFixed(1)}</td></tr>`).join('')||'<tr><td colspan="10" class="mut">Koi strategy shartein poori nahi kar payi.</td></tr>';
   $('tfT').innerHTML=['15m','1h','4h'].map(tf=>{const A=res.filter(r=>r.p.tf===tf),pr=A.filter(r=>r.S.n>=150&&r.S.pf>=1.1&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0)&&P3(r)),pa=ok.filter(r=>r.p.tf===tf),bw=pr.slice().sort((a,b)=>b.S.w-a.S.w)[0],bp=pr.slice().sort((a,b)=>b.S.pf-a.S.pf)[0];
     return `<tr><td><b>${tf}</b></td><td class="n">${A.length}</td><td class="n">${pr.length}</td><td class="n ${pa.length?'pass':''}">${pa.length}</td><td class="n">${bw?Math.round(bw.S.w)+'% <span class=mut>(PF '+bw.S.pf.toFixed(2)+')</span>':'–'}</td><td class="n">${bp?bp.S.pf.toFixed(2)+' <span class=mut>('+Math.round(bp.S.w)+'%)</span>':'–'}</td><td class="n">${bp?bp.pm.toFixed(1):'–'}</td></tr>`}).join('');
   {const m=new Map(HOF.map(h=>[key(h),h]));top.forEach(r=>{const q=Object.assign({},r.p);delete q.hof;delete q.gen;m.set(key(q),q)});try{localStorage.setItem('nst-hof',JSON.stringify([...m.values()].slice(-40)))}catch(e){}}
   try{localStorage.setItem('nst-last9',String(Date.now()));localStorage.setItem('nst-costrun',CM)}catch(e){}
   if(pick){P=pick.p;try{localStorage.setItem('nst-strat9',JSON.stringify(P))}catch(e){}render();
-    $('fMsg').textContent=`${G.length} strategies test hui. ${ok.length} ne sakht shartein (${lvlW}%+ win, ${relaxed?'150':'300'}+ trades, dono pairs Train+Test profit) poori ki, teeno time periods mein profit ke saath${relaxed?' (55% wali koi nahi mili, isliye 50% shart lagayi)':''}. Sabse zyada 1-mahina (phir bina-limit) pass chance wali engine mein laga di: ${desc(P)}.`}
+    $('fMsg').textContent=`${G.length} strategies test hui. ${ok.length} ne sakht shartein (${lvlW}%+ win, ${relaxed?'150':'300'}+ trades, dono pairs Train+Test profit) poori ki, teeno time periods mein profit ke saath${relaxed?' (55% wali koi nahi mili, isliye 50% shart lagayi)':''}. Best (profit factor aur trades/mahina dono dekh ke) engine mein laga di: ${desc(P)}.`}
   else $('fMsg').textContent=`${G.length} strategies test hui, lekin koi bhi 50%+ win rate ke saath dono pairs par Train aur Test mein profitable nahi nikli. Engine purani strategy par hai.`;
   btn.disabled=false;btn.textContent='Dobara dhundo'}
 $('cost').value=CM;$('cost').addEventListener('change',e=>{CM=e.target.value;try{localStorage.setItem('nst-cost',CM)}catch(x){}render();$('fMsg').textContent='Cost badal gaya. Naye cost ke hisaab se "Dobara dhundo" dabao.'});
