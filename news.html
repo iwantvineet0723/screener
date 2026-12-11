@@ -191,7 +191,7 @@ details li{margin:4px 0}
       <div class="ctl" style="margin-top:0"><input id="avKey" type="password" placeholder="Alpha Vantage API key" autocomplete="off" style="min-height:42px;font-size:16px;background:#0c1517;border:1px solid var(--line);border-radius:10px;padding:0 12px;color:var(--ink);flex:1;min-width:180px"><button class="pill" id="avSave">Save</button><button class="pill" id="avNow">Abhi update</button></div>
       <div id="avOut" class="sm" style="margin-top:10px"></div>
       <div id="avNews" style="margin-top:6px"></div>
-      <div style="margin-top:14px;border-top:1px solid rgba(34,240,214,.15);padding-top:10px"><b>Auto macro (free, roz 1 baar)</b>
+      <div style="margin-top:14px;border-top:1px solid rgba(34,240,214,.15);padding-top:10px"><b>Auto macro (free, har number din mein 1 baar)</b>
       <p class="sm mut" style="margin:4px 0 6px">Isi key se US 10Y yield, Fed rate, CPI, berozgari, NFP aur EUR/USD laata hai. Jab daily snapshot purana hota hai, ye uski jagah le leta hai.</p>
       <div id="amOut" class="sm"></div></div>
     </div>
@@ -716,18 +716,19 @@ const ser=j=>(j.data||[]).map(x=>[x.date,+x.value]).filter(x=>!isNaN(x[1]));
 const cl=v=>Math.max(-1,Math.min(1,v));
 async function amRun(force){const key=avK();if(!key){$('amOut').textContent='Alpha Vantage key daalo (upar), tab auto macro chalega.';return}
   let c=null;try{c=JSON.parse(localStorage.getItem('nst-am')||'null')}catch(e){}
-  if(!force&&c&&Date.now()-c.at<20*36e5){AM=c.am;amShow(c.at);cards();return}
+  const IT=(()=>{try{return JSON.parse(localStorage.getItem('nst-amit')||'{}')}catch(e){return{}}})(),fresh=n=>IT[n]&&Date.now()-IT[n].at<20*36e5;
   $('amOut').textContent='Economic data la raha hai…';const F=[];
   const tasks=[
    ['US 10Y yield',async()=>{const d=ser(await avF('TREASURY_YIELD','&interval=daily&maturity=10year',key));const ch=d[0][1]-d[Math.min(20,d.length-1)][1];return [cl(-ch/0.25),`${d[0][1].toFixed(2)}% (1 mahine mein ${ch>=0?'+':''}${ch.toFixed(2)})`]}],
    ['Fed rate',async()=>{const d=ser(await avF('FEDERAL_FUNDS_RATE','&interval=monthly',key));const ch=d[0][1]-d[Math.min(3,d.length-1)][1];return [cl(-ch/0.25),`${d[0][1].toFixed(2)}% (3 mahine mein ${ch>=0?'+':''}${ch.toFixed(2)})`]}],
    ['CPI inflation',async()=>{const d=ser(await avF('CPI','&interval=monthly',key));const yy=i=>(d[i][1]/d[i+12][1]-1)*100;const a=yy(0),b=yy(3);return [cl(-(a-b)/0.5),`${a.toFixed(1)}% YoY (3 mahine pehle ${b.toFixed(1)}%)`]}],
    ['Berozgari',async()=>{const d=ser(await avF('UNEMPLOYMENT','',key));const ch=d[0][1]-(d[3][1]+d[4][1]+d[5][1])/3;return [cl(ch/0.3),`${d[0][1].toFixed(1)}% (${ch>=0?'+':''}${ch.toFixed(1)})`]}],
-   ['NFP jobs',async()=>{const d=ser(await avF('NONFARM_PAYROLL','',key));const avg=((d[0][1]-d[1][1])+(d[1][1]-d[2][1])+(d[2][1]-d[3][1]))/3;return [cl((150-avg)/100),`3 mahine avg ${Math.round(avg)}K jobs`]}],
+   ['NFP jobs',async()=>{const d=ser(await avF('NONFARM_PAYROLL','',key));const avg=(d[0][1]-d[12][1])/12;return [cl((150-avg)/100),`pichle 12 mahine ka avg ${Math.round(avg)}K jobs/mahina`]}],
    ['EUR/USD (Dollar)',async()=>{const j=await avF('FX_DAILY','&from_symbol=EUR&to_symbol=USD',key);const t=j['Time Series FX (Daily)']||{},k=Object.keys(t).sort().reverse(),a=+t[k[0]]['4. close'],b=+t[k[Math.min(20,k.length-1)]]['4. close'],pc=(a/b-1)*100;return [cl(pc/1.5),`${a.toFixed(4)} (1 mahine ${pc>=0?'+':''}${pc.toFixed(2)}%: dollar ${pc>0?'kamzor':'mazboot'})`]}]];
-  const old={};if(c&&c.am)c.am.F.forEach(f=>{if(f.v!==null)old[f.n]=f});const slp=ms=>new Promise(z=>setTimeout(z,ms));
-  for(const [n,fn] of tasks){let got=null;for(let tr=0;tr<3&&!got;tr++){try{await slp(tr?4000:1600);const [v,t]=await fn();got={n,v,t}}catch(e){}}
-    F.push(got||old[n]||{n,v:null,t:'data nahi mila (kal dobara try)'});$('amOut').textContent=`Economic data la raha hai… ${F.length}/6`}
+  const slp=ms=>new Promise(z=>setTimeout(z,ms));let used=0;
+  for(const [n,fn] of tasks){if(fresh(n)&&!(force&&n==='NFP jobs'&&!IT._v2)){F.push(IT[n]);continue}let got=null;for(let tr=0;tr<2&&!got;tr++){try{await slp(tr?4000:1600);used++;const [v,t]=await fn();got={n,v,t,at:Date.now()}}catch(e){}}
+    if(got)IT[n]=got;F.push(got||(IT[n]?Object.assign({},IT[n],{t:IT[n].t+' (purana)'}):{n,v:null,t:'data nahi mila (agli baar try)'}));$('amOut').textContent=`Economic data la raha hai… ${F.length}/6`}
+  IT._v2=1;try{localStorage.setItem('nst-amit',JSON.stringify(IT))}catch(e){}
   const ok=F.filter(f=>f.v!==null);
   if(!ok.length){$('amOut').textContent='Economic data nahi mila (shayad free limit khatam ya premium). Kal dobara try hoga.'+(c?' Purana result dikha raha hoon.':'');if(c){AM=c.am;amShow(c.at)}return}
   const g=Math.round(ok.reduce((x,f)=>x+f.v,0)/ok.length*100);AM={g,F};try{localStorage.setItem('nst-am',JSON.stringify({at:Date.now(),am:AM}))}catch(e){}amShow(Date.now());cards()}
@@ -736,8 +737,8 @@ function newsBias(k){if(!NS)return null;const g=NS.GOLD&&NS.GOLD.v,u=NS.USD&&NS.
   if(k==='BTC')return b===null&&u===null?null:Math.round((b||0)*.7-(u||0)*.3);return g===null&&u===null?null:Math.round((g||0)*.6-(u||0)*.4)}
 $('avKey').value=avK();
 $('avSave').addEventListener('click',()=>{try{localStorage.setItem('nst-avkey',$('avKey').value.trim());localStorage.removeItem('nst-avprem')}catch(e){}avRun(true);amRun(true)});
-$('avNow').addEventListener('click',()=>avRun(true));
-function cards(){const F=fs(base()),{a,w}=fw();
+$('avNow').addEventListener('click',()=>{avRun(true);amRun(false)});
+function cards(){if(!D)return;const F=fs(base()),{a,w}=fw();
   $('bCards').innerHTML=K.map(k=>{const T=TS[k],nb=newsBias(k),am=AM?AM.g:null,snap0=F[k],snap=am===null?snap0:Math.round(snap0*w+am*(1-w)),w0=am===null?w:1,mac=nb===null?snap:w0?Math.round((snap*w0+nb)/(w0+1)):nb,mw=nb===null?w0:1,tc=T?T.s:null,ov=tc===null?Math.round(mac*(mw?1:0)):Math.round((tc*.5+mac*.5*mw)/(.5+.5*mw)),pos=(ov+100)/2;
     const top=D.factors.map((f,i)=>({n:f[1],v:f[3][K.indexOf(k)]*D.assets[k].w[i]})).filter(x=>Math.sign(x.v)===Math.sign(ov||1)&&x.v).sort((x,y)=>Math.abs(y.v)-Math.abs(x.v)).slice(0,3);
     return `<div class="panel bcard"><div class="row"><b style="font:600 18px 'Space Grotesk',sans-serif">${esc(D.assets[k].name)}</b><span class="sm mut">${PX[k]?'Live '+PX[k].toLocaleString('en-US',{maximumFractionDigits:2}):esc(D.assets[k].px)}</span></div>
