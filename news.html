@@ -163,7 +163,7 @@ details li{margin:4px 0}
       <p class="sm mut" style="margin:0 0 6px">"Profitable" = dono pairs par Train, Test aur teeno periods mein profit (150+ trades). "Pass" = upar ke saath 55%+ win, PF 1.2+, 300+ trades.</p>
       <div class="scroll"><table><thead><tr><th>Timeframe</th><th>Tested</th><th>Profitable</th><th>Pass</th><th>Best win%</th><th>Best PF</th><th>Trades/mahina</th></tr></thead><tbody id="tfT"></tbody></table></div>
       <h4 style="margin:14px 0 4px;font:600 15px 'Space Grotesk',sans-serif">Top strategies</h4>
-      <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Chuno</th><th>Strategy</th><th>Win%</th><th>PF</th><th>Total trades</th><th>Trades/mahina</th><th>Train R Gold / BTC</th><th>Test R Gold / BTC</th><th>1 mahine mein pass</th><th>Bina limit pass</th><th>Bina limit: kitna time</th></tr></thead><tbody id="fT"></tbody></table></div>
+      <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Chuno</th><th>Strategy</th><th>Win%</th><th>PF</th><th>Total trades</th><th>Trades/mahina</th><th>Train R Gold / BTC</th><th>Test R Gold / BTC</th><th>Mahine ke hisaab se pass</th><th>1 mahine mein pass</th><th>Bina limit pass</th><th>Bina limit: kitna time</th></tr></thead><tbody id="fT"></tbody></table></div>
     </div>
 
     <div id="engMsg" class="mut sm" style="margin-top:10px">Binance se 2020 se ab tak ka data load ho raha hai (30-60 sec)…</div>
@@ -191,6 +191,7 @@ details li{margin:4px 0}
       <label for="pTime" class="mut sm">Time</label><select id="pTime"><option value="1" selected>1 mahina</option><option value="2">2 mahine</option><option value="3">3 mahine</option><option value="0">Koi limit nahi</option></select>
     </div>
     <div class="eng-top" id="pOut"></div>
+    <div id="pCurve"></div>
     <p class="sm" id="pTxt" style="color:var(--amb)"></p>
     <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Latest trades</h3>
     <div class="scroll panel" style="margin-top:10px"><table><thead><tr><th>Entry (IST)</th><th>Pair</th><th>Side</th><th>Entry</th><th>SL</th><th>Exit</th><th>Result</th></tr></thead><tbody id="recent"></tbody></table></div>
@@ -504,6 +505,7 @@ function prop(){const R=lastDone.map(t=>t.R);if(R.length<20){$('pOut').innerHTML
   for(let k=0;k<N;k++){let eq=0,n=0;while(n<lim){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){pass++;tr.push(n);break}if(eq<=-dd){fail++;break}}}
   tr.sort((a,b)=>a-b);const med=tr.length?tr[tr.length>>1]:0,pp=Math.round(pass/N*100);
   $('pOut').innerHTML=[['Pass chance',pp+'%'],['Fail chance',Math.round(fail/N*100)+'%'],['Time khatam',Math.round((N-pass-fail)/N*100)+'%'],['Pass ke liye trades',med?'~'+med:'–'],['Lagbhag time',med?'~'+Math.round(med/pace)+' mahine':'–']].map(k=>`<div class="panel kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+  $('pCurve').innerHTML='<div class="sm mut" style="margin-top:14px">Mahine ke hisaab se pass chance % (kitne mahine ke andar pass, is strategy aur upar ki settings ke saath):</div>'+curveBars(passCurve(lastDone));
   $('pTxt').textContent=(tm?`Is time mein sirf ~${lim} trades aayenge. `:'')+(pp>=60?'Achha chance. Kam risk = zyada time lekin safe.':pp>=40?'Theek chance. Risk 0.5% ya kam rakho.':'Kam chance. Risk kam karo ya target chhota wala challenge lo.');}
 ['pRisk','pTgt','pDD','pTime'].forEach(id=>$(id).addEventListener('change',prop));
 
@@ -513,6 +515,11 @@ let TOP=[];
 $('fT').addEventListener('click',e=>{const b=e.target.closest('.use');if(!b)return;const r=TOP[+b.dataset.i];if(!r)return;P=r.p;try{localStorage.setItem('nst-strat9',JSON.stringify(P))}catch(x){}render();
   $('fT').querySelectorAll('.use').forEach(x=>{x.textContent='Lagao';x.closest('tr').style.background=''});b.textContent='Live ✓';b.closest('tr').style.background='rgba(34,240,214,.10)';
   $('fMsg').textContent='Aapki chuni strategy engine mein lag gayi: '+desc(P);document.getElementById('engine').scrollIntoView({behavior:'smooth'})});
+function passCurve(T){const R=T.map(t=>t.R);if(R.length<20)return null;const t0=Math.min(...T.map(t=>t.t)),pace=R.length/((Date.now()-t0)/2.63e9),g=id=>+$(id).value,r=g('pRisk'),tg=g('pTgt'),dd=g('pDD'),M=Array(13).fill(0),N=2000,lim=Math.round(pace*12);
+  for(let k=0;k<N;k++){let eq=0,n=0;while(n<lim){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){M[Math.min(12,Math.ceil(n/pace))]++;break}if(eq<=-dd)break}}
+  const C=[];let c=0;for(let m=1;m<=12;m++){c+=M[m];C.push(Math.round(c/N*100))}return C}
+const curveTxt=C=>C?[1,2,3,6,12].map(m=>`${m}m: ${C[m-1]}%`).join(' · '):'–';
+function curveBars(C){if(!C)return'';return `<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:120px;margin-top:10px">${C.map((v,i)=>`<div style="display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center"><span style="font-size:10px;color:var(--ink)">${v}</span><i style="display:block;height:${Math.max(2,v*0.85)}px;background:linear-gradient(180deg,#22f0d6,#0f6e66);border-radius:4px 4px 0 0;box-shadow:0 0 10px rgba(34,240,214,.5)"></i><span class="mut" style="font-size:11px">${i+1}m</span></div>`).join('')}</div>`}
 function passTime(T,pm){const R=T.map(t=>t.R);if(R.length<20||!pm)return null;const g=id=>+$(id).value,r=g('pRisk'),tg=g('pTgt'),dd=g('pDD'),M=[];
   for(let k=0;k<1500;k++){let eq=0,n=0;while(n<1500){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){M.push(n);break}if(eq<=-dd)break}}
   if(M.length<150)return null;M.sort((a,b)=>a-b);return M[M.length>>1]/pm}
@@ -541,9 +548,9 @@ async function findStrat(){
   const P3=r=>r.p3.every(v=>v>0);
   let lvlW=55,ok=res.filter(r=>r.S.n>=300&&r.S.w>=lvlW&&r.S.pf>=1.2&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0)&&P3(r));
   let relaxed=false;if(!ok.length){relaxed=true;lvlW=50;ok=res.filter(r=>r.S.n>=150&&r.S.w>=lvlW&&r.S.pf>=1.1&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0)&&P3(r))}
-  ok.forEach(r=>{r.p1=passChance(r.A,1);r.pc=passChance(r.A,0);r.mt=passTime(r.A,r.pm)});ok.sort((a,b)=>b.p1-a.p1||b.pc-a.pc||b.S.pf-a.S.pf);
+  ok.forEach(r=>{r.p1=passChance(r.A,1);r.pc=passChance(r.A,0);r.mt=passTime(r.A,r.pm);r.cv=passCurve(r.A)});ok.sort((a,b)=>b.p1-a.p1||b.pc-a.pc||b.S.pf-a.S.pf);
   const top=ok.slice(0,10),pick=top[0];TOP=top;
-  $('fT').innerHTML=top.map(r=>`<tr${r===pick?' style="background:rgba(34,240,214,.10)"':''}><td><button class="pill use" data-i="${top.indexOf(r)}">${r===pick?'Live ✓':'Lagao'}</button></td><td>${esc(desc(r.p))}${r.p.hof?' <span class="pass">(hall of fame)</span>':r.p.gen?' <span class="mut">(is hafte ki nayi)</span>':''}</td><td class="n">${Math.round(r.S.w)}%</td><td class="n">${r.S.pf.toFixed(2)}</td><td class="n">${r.S.n}</td><td class="n">${r.pm.toFixed(1)}</td><td class="n">${r.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${r.te.map(x=>sg(x.net)).join(' / ')}</td><td class="n ${r.p1?'pass':'fail'}">${r.p1}%</td><td class="n pass">${r.pc}%</td><td class="n">${r.mt?'~'+Math.max(1,Math.round(r.mt))+' mahine':'pass mushkil'}</td></tr>`).join('')||'<tr><td colspan="11" class="mut">Koi strategy shartein poori nahi kar payi.</td></tr>';
+  $('fT').innerHTML=top.map(r=>`<tr${r===pick?' style="background:rgba(34,240,214,.10)"':''}><td><button class="pill use" data-i="${top.indexOf(r)}">${r===pick?'Live ✓':'Lagao'}</button></td><td>${esc(desc(r.p))}${r.p.hof?' <span class="pass">(hall of fame)</span>':r.p.gen?' <span class="mut">(is hafte ki nayi)</span>':''}</td><td class="n">${Math.round(r.S.w)}%</td><td class="n">${r.S.pf.toFixed(2)}</td><td class="n">${r.S.n}</td><td class="n">${r.pm.toFixed(1)}</td><td class="n">${r.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${r.te.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${curveTxt(r.cv)}</td><td class="n ${r.p1?'pass':'fail'}">${r.p1}%</td><td class="n pass">${r.pc}%</td><td class="n">${r.mt?'~'+Math.max(1,Math.round(r.mt))+' mahine':'pass mushkil'}</td></tr>`).join('')||'<tr><td colspan="12" class="mut">Koi strategy shartein poori nahi kar payi.</td></tr>';
   $('tfT').innerHTML=['15m','1h','4h'].map(tf=>{const A=res.filter(r=>r.p.tf===tf),pr=A.filter(r=>r.S.n>=150&&r.S.pf>=1.1&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0)&&P3(r)),pa=ok.filter(r=>r.p.tf===tf),bw=pr.slice().sort((a,b)=>b.S.w-a.S.w)[0],bp=pr.slice().sort((a,b)=>b.S.pf-a.S.pf)[0];
     return `<tr><td><b>${tf}</b></td><td class="n">${A.length}</td><td class="n">${pr.length}</td><td class="n ${pa.length?'pass':''}">${pa.length}</td><td class="n">${bw?Math.round(bw.S.w)+'% <span class=mut>(PF '+bw.S.pf.toFixed(2)+')</span>':'–'}</td><td class="n">${bp?bp.S.pf.toFixed(2)+' <span class=mut>('+Math.round(bp.S.w)+'%)</span>':'–'}</td><td class="n">${bp?bp.pm.toFixed(1):'–'}</td></tr>`}).join('');
   {const m=new Map(HOF.map(h=>[key(h),h]));top.forEach(r=>{const q=Object.assign({},r.p);delete q.hof;delete q.gen;m.set(key(q),q)});try{localStorage.setItem('nst-hof',JSON.stringify([...m.values()].slice(-40)))}catch(e){}}
