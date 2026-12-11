@@ -117,9 +117,9 @@ details li{margin:4px 0}
 <section class="band" id="engine">
   <div class="wrap">
     <h2>Signal engine</h2>
-    <p class="lead" style="margin:0"><b style="color:var(--sky)">EMA 20/100 trend (4h) + daily trend filter.</b> Strategy lab mein ye 2020 se ab tak fees ke baad Gold aur BTC dono par profit mein rahi. Swing trading hai: har pair par mahine mein ~1–2 trades, win rate ~30%, lekin jeet loss se kai guna badi.</p>
+    <p class="lead" style="margin:0"><b style="color:var(--sky)">EMA trend + 2R target (1-hour chart, daily filter ke saath).</b> Simple rules, target 2R, expected win rate ~40–50%. Neeche 2020 se ab tak ka asli result fees ke baad khud dikhta hai.</p>
     <div class="ctl"><button class="pill" id="notif" aria-pressed="false">Naye signal par alert</button></div>
-    <div id="engMsg" class="mut sm" style="margin-top:10px">Binance se 2020 se ab tak ka data load ho raha hai…</div>
+    <div id="engMsg" class="mut sm" style="margin-top:10px">Binance se 2020 se ab tak ka data load ho raha hai (30-60 sec)…</div>
 
     <h3 style="margin-top:22px;font:600 18px 'Space Grotesk',sans-serif">Abhi ki position</h3>
     <div class="live-grid" id="open"></div>
@@ -151,12 +151,12 @@ details li{margin:4px 0}
     <details>
       <summary>Strategy ke rules (simple)</summary>
       <ul>
-        <li><b>Chart:</b> 4-hour candles. Signal sirf candle close hone par (IST 1:30, 5:30, 9:30 AM/PM).</li>
+        <li><b>Chart:</b> 1-hour candles. Signal sirf candle close hone par (har ghante ke :30 IST par).</li>
         <li><b>Buy:</b> EMA 20, EMA 100 ke upar ho <i>aur</i> daily chart par close SMA 50 ke upar ho aur SMA 50 upar ja raha ho. Dono pehli baar saath sach hon, tab entry.</li>
         <li><b>Sell:</b> bilkul ulta.</li>
         <li><b>Stop loss:</b> entry se 3 × ATR(14) door, fixed. Isse 1R banta hai.</li>
-        <li><b>Exit:</b> koi fixed target nahi. EMA 20 wapas EMA 100 ke ulti taraf cross kare to 4h close par exit, ya SL lage. Jeet badi isi wajah se hoti hai.</li>
-        <li><b>Risk:</b> har trade par account ka 1% risk (SL tak). 10 loss lagatar bhi aa sakte hain, uske liye taiyaar raho.</li>
+        <li><b>Target:</b> 2R (SL distance ka double). Target se pehle EMA 20 wapas ulta cross kare to us candle close par exit. SL lage to loss.</li>
+        <li><b>Risk:</b> har trade par account ka 1% risk (SL tak). Din mein 2 loss ho jayein to us din band. Lagatar 5-6 loss bhi aa sakte hain, uske liye taiyaar raho.</li>
       </ul>
       <p class="sm mut">Fees 0.1% entry + 0.1% exit ghata di gayi hain. Pichla result aage ki guarantee nahi. Ye financial advice nahi hai.</p>
     </details>
@@ -385,7 +385,7 @@ const ema=(a,n)=>{const k=2/(n+1),o=[];let e=a[0];a.forEach((v,i)=>{e=i?v*k+e*(1
 const sma=(a,n)=>{const o=[];let s=0;a.forEach((v,i)=>{s+=v;if(i>=n)s-=a[i-n];o.push(i>=n-1?s/n:NaN)});return o};
 const atrA=(b,n=14)=>{const o=[];let a=0;b.forEach((x,i)=>{const tr=i?Math.max(x.h-x.l,Math.abs(x.h-b[i-1].c),Math.abs(x.l-b[i-1].c)):x.h-x.l;a=i<n?(a*i+tr)/(i+1):(a*(n-1)+tr)/n;o.push(a)});return o};
 function run(sym,useF){
-  const b=closed(D[sym+'4h']),d=closed(D[sym+'1d']);if(b.length<200||d.length<60)return [];
+  const b=closed(D[sym+'1h']),d=closed(D[sym+'1d']);if(b.length<200||d.length<60)return [];
   const c=b.map(x=>x.c),f=ema(c,20),s=ema(c,100),a=atrA(b),dc=d.map(x=>x.c),m=sma(dc,50);
   const dU=[],dD=[];let j=-1;
   for(let i=0;i<b.length;i++){while(j+1<d.length&&d[j+1].ct<=b[i].ct)j++;
@@ -395,11 +395,12 @@ function run(sym,useF){
   for(let i=110;i<b.length;i++){const x=b[i];
     if(tr){const up=tr.d>0;let px=null,why='';
       if(up?x.l<=tr.sl:x.h>=tr.sl){px=up?Math.min(x.o,tr.sl):Math.max(x.o,tr.sl);why='SL hit'}
+      else if(up?x.h>=tr.tp:x.l<=tr.tp){px=tr.tp;why='Target hit'}
       else if(up?f[i]<s[i]:f[i]>s[i]){px=x.c;why='EMA cross exit'}
       if(px!==null){tr.x=px;tr.xt=x.ct;tr.why=why;tr.R=tr.d*(px-tr.e)/tr.risk-2*FEE*tr.e/tr.risk;T.push(tr);tr=null}
       continue}
     let dir=0;if(L(i)&&!L(i-1))dir=1;else if(S(i)&&!S(i-1))dir=-1;
-    if(dir){const risk=3*a[i];tr={sym,d:dir,t:x.ct,e:x.c,sl:x.c-dir*risk,risk,fee:2*FEE*x.c/risk}}}
+    if(dir){const risk=3*a[i];tr={sym,d:dir,t:x.ct,e:x.c,sl:x.c-dir*risk,tp:x.c+dir*2*risk,risk,fee:2*FEE*x.c/risk}}}
   if(tr){tr.open=true;T.push(tr)}
   return T}
 function st(T){let w=0,gp=0,gl=0,cum=0,pk=0,dd=0;T.forEach(t=>{if(t.R>0){w++;gp+=t.R}else gl-=t.R;cum+=t.R;pk=Math.max(pk,cum);dd=Math.max(dd,pk-cum)});return{n:T.length,w:T.length?w/T.length*100:0,pf:gl?gp/gl:0,net:cum,dd}}
@@ -409,7 +410,7 @@ const px={};
 function render(){
   const per=PAIRS.map(p=>({p,T:run(p[0],true),T0:run(p[0],false)}));
   const all=per.flatMap(x=>x.T),done=all.filter(t=>!t.open).sort((a,b)=>a.xt-b.xt),open=all.filter(t=>t.open);
-  const S=st(done),t0=Math.min(...per.map(x=>closed(D[x.p[0]+'4h'])[0].t)),months=(Date.now()-t0)/2.63e9;
+  const S=st(done),t0=Math.min(...per.map(x=>closed(D[x.p[0]+'1h'])[0].t)),months=(Date.now()-t0)/2.63e9;
   lastDone=done;lastMonths=months;prop();
   $('kpis').innerHTML=[['Trades',S.n],['Per mahina',(S.n/months).toFixed(1)],['Win',Math.round(S.w)+'%'],['Profit factor',S.pf.toFixed(2)],['Net R',sg(S.net)],['Max DD',S.dd.toFixed(1)+'R']]
     .map(k=>`<div class="panel kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
@@ -420,17 +421,17 @@ function render(){
   const mn=Math.min(0,...pts),mx=Math.max(1,...pts),X=i=>i/(pts.length-1||1)*W,Y=v=>H-8-(v-mn)/(mx-mn)*(H-16);
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   svg.innerHTML=`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.15)" stroke-dasharray="4 4"/><polyline fill="none" stroke="${s>=0?'#22f0d6':'#ff4d5e'}" stroke-width="2" points="${pts.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
-  $('pairs').innerHTML=per.map(x=>{const d=x.T.filter(t=>!t.open),b=closed(D[x.p[0]+'4h']),sp=b[0].t+(b[b.length-1].t-b[0].t)*.7,a=st(d),tr=st(d.filter(t=>t.t<sp)),te=st(d.filter(t=>t.t>=sp));
+  $('pairs').innerHTML=per.map(x=>{const d=x.T.filter(t=>!t.open),b=closed(D[x.p[0]+'1h']),sp=b[0].t+(b[b.length-1].t-b[0].t)*.7,a=st(d),tr=st(d.filter(t=>t.t<sp)),te=st(d.filter(t=>t.t>=sp));
     return `<tr><td>${esc(x.p[1])}</td><td class="n">${a.n}</td><td class="n">${Math.round(a.w)}%</td><td class="n">${a.pf.toFixed(2)}</td><td class="n ${tr.net>=0?'W':'L'}">${sg(tr.net)}</td><td class="n ${te.net>=0?'W':'L'}">${sg(te.net)}</td><td class="n">${a.dd.toFixed(1)}</td></tr>`}).join('');
   const S0=st(per.flatMap(x=>x.T0.filter(t=>!t.open)));
-  $('cmp').textContent=`Comparison: bina daily filter ke (sirf EMA 20/100) = ${S0.n} trades, PF ${S0.pf.toFixed(2)}, net ${sg(S0.net)}R, max DD ${S0.dd.toFixed(1)}R.`;
+  $('cmp').textContent=`Comparison: bina daily filter ke = ${S0.n} trades, PF ${S0.pf.toFixed(2)}, net ${sg(S0.net)}R, max DD ${S0.dd.toFixed(1)}R.`;
   $('open').innerHTML=PAIRS.map(p=>{const t=open.find(o=>o.sym===p[0]),cur=px[p[0]];
-    if(!t)return `<div class="panel tk"><div class="h"><b>${esc(p[1])}</b><span class="side" style="background:#1a2426;color:var(--mut)">NO TRADE</span></div><div class="sm mut" style="margin-top:6px">Abhi koi position nahi. Naya signal 4h candle close par aayega.${cur?' · Price '+fp(cur):''}</div></div>`;
+    if(!t)return `<div class="panel tk"><div class="h"><b>${esc(p[1])}</b><span class="side" style="background:#1a2426;color:var(--mut)">NO TRADE</span></div><div class="sm mut" style="margin-top:6px">Abhi koi position nahi. Naya signal 1h candle close par aayega.${cur?' · Price '+fp(cur):''}</div></div>`;
     const R=cur?t.d*(cur-t.e)/t.risk:null;
     return `<div class="panel tk"><div class="h"><b>${esc(p[1])}</b><span class="side ${t.d>0?'B':'S'}">${t.d>0?'BUY':'SELL'}</span></div>
     <div class="sm mut">Entry ${ist(t.t)} IST</div>
-    <div class="lv"><div><span>Entry</span>${fp(t.e)}</div><div><span>SL</span>${fp(t.sl)}</div><div><span>Abhi</span>${cur?fp(cur):'–'}</div></div>
-    ${R!==null?`<div class="sm" style="margin-top:6px">Running: <b class="${R>=0?'W':'L'}">${sg(R)}R</b> · Exit tab jab EMA 20 cross kare ya SL lage</div>`:''}</div>`}).join('');
+    <div class="lv"><div><span>Entry</span>${fp(t.e)}</div><div><span>SL</span>${fp(t.sl)}</div><div><span>Target</span>${fp(t.tp)}</div></div><div class="sm mut" style="margin-top:4px">Abhi ka price: ${cur?fp(cur):'–'}</div>
+    ${R!==null?`<div class="sm" style="margin-top:6px">Running: <b class="${R>=0?'W':'L'}">${sg(R)}R</b> · Exit: target, SL ya EMA ulta cross</div>`:''}</div>`}).join('');
   $('recent').innerHTML=done.slice().reverse().slice(0,20).map(t=>`<tr><td>${ist(t.t)}</td><td>${esc(PAIRS.find(p=>p[0]===t.sym)[1])}</td><td><span class="side ${t.d>0?'B':'S'}">${t.d>0?'BUY':'SELL'}</span></td><td class="n">${fp(t.e)}</td><td class="n">${fp(t.sl)}</td><td class="n">${fp(t.x)}</td><td class="${t.R>0?'W':'L'}">${t.why} (${sg(t.R)}R)</td></tr>`).join('');
   open.forEach(t=>{const k=t.sym+t.t;if(!seen.has(k)){seen.add(k);if(!first&&notifOn)try{new Notification(`${t.d>0?'BUY':'SELL'} ${PAIRS.find(p=>p[0]===t.sym)[1]}`,{body:`Entry ${fp(t.e)}  SL ${fp(t.sl)}`,icon:'icon-192.png'})}catch(e){}}});first=false;
 }
@@ -444,20 +445,20 @@ function prop(){const R=lastDone.map(t=>t.R);if(R.length<20){$('pOut').innerHTML
   $('pTxt').textContent=(tm?`Is time mein sirf ~${lim} trades aayenge. `:'')+(pp>=60?'Achha chance. Kam risk = zyada time lekin safe.':pp>=40?'Theek chance. Risk 0.5% ya kam rakho.':'Kam chance. Risk kam karo ya target chhota wala challenge lo.');}
 ['pRisk','pTgt','pDD','pTime'].forEach(id=>$(id).addEventListener('change',prop));
 async function prices(){await Promise.all(PAIRS.map(p=>q(`/api/v3/ticker/price?symbol=${p[0]}`).then(r=>px[p[0]]=+r.price).catch(()=>{})))}
-const stamp=()=>$('engMsg').textContent='Live · last update '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST · price har minute, signal har 4h candle close par';
+const stamp=()=>$('engMsg').textContent='Live · last update '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST · price har minute, signal har 1h candle close par';
 async function boot(){
-  try{const s0=Date.UTC(2020,0,1);for(const p of PAIRS){for(const iv of ['4h','1d']){$('engMsg').textContent=`Data load: ${p[1]} ${iv}…`;put(p[0]+iv,await get(p[0],iv,s0))}}}
+  try{const s0=Date.UTC(2020,0,1);for(const p of PAIRS){for(const iv of ['1h','1d']){$('engMsg').textContent=`Data load: ${p[1]} ${iv}…`;put(p[0]+iv,await get(p[0],iv,s0))}}}
   catch(e){$('engMsg').textContent='Binance data load nahi hua. Internet check karke page refresh karo.';return}
   await prices();render();stamp();
   setInterval(async()=>{await prices();
-    await Promise.all(PAIRS.flatMap(p=>['4h','1d'].map(iv=>q(`/api/v3/klines?symbol=${p[0]}&interval=${iv}&limit=5`).then(r=>put(p[0]+iv,r.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],ct:+a[6]})))).catch(()=>{}))));
+    await Promise.all(PAIRS.flatMap(p=>['1h','1d'].map(iv=>q(`/api/v3/klines?symbol=${p[0]}&interval=${iv}&limit=5`).then(r=>put(p[0]+iv,r.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],ct:+a[6]})))).catch(()=>{}))));
     render();stamp()},60000);
 }
 $('notif').addEventListener('click',async e=>{
   if(!('Notification' in window)){e.target.textContent='Is browser mein alert nahi chalega';return}
   if(!notifOn){const p=await Notification.requestPermission();notifOn=p==='granted'}else notifOn=false;
   e.target.setAttribute('aria-pressed',notifOn);e.target.textContent=notifOn?'Alert ON':'Naye signal par alert'});
-new ResizeObserver(()=>{if(D['BTCUSDT4h'])render()}).observe($('eq'));
+new ResizeObserver(()=>{if(D['BTCUSDT1h'])render()}).observe($('eq'));
 boot();
 }
 </script>
