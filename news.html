@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>News + Signals Terminal</title>
+<link rel="manifest" href="news-manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -132,6 +134,16 @@ details li{margin:4px 0}
     <div class="scroll panel" style="margin-top:10px"><table><thead><tr><th>Pair</th><th>Trades</th><th>Win%</th><th>PF</th><th>Train R</th><th>Test R</th><th>Max DD R</th></tr></thead><tbody id="pairs"></tbody></table></div>
     <p class="sm mut" id="cmp"></p>
 
+
+    <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Prop firm challenge simulator</h3>
+    <p class="sm mut" style="margin:4px 0 0">Is strategy ke asli trades (2020 se) ko random order mein 3000 baar chala ke dekha jaata hai ki challenge kitni baar pass hota. Apni prop firm ke rules daalo.</p>
+    <div class="ctl">
+      <label for="pRisk" class="mut sm">Risk/trade</label><select id="pRisk"><option>0.25</option><option selected>0.5</option><option>0.75</option><option>1</option><option>1.5</option></select>
+      <label for="pTgt" class="mut sm">Target %</label><select id="pTgt"><option>5</option><option selected>8</option><option>10</option></select>
+      <label for="pDD" class="mut sm">Max loss %</label><select id="pDD"><option>6</option><option>8</option><option selected>10</option><option>12</option></select>
+    </div>
+    <div class="eng-top" id="pOut"></div>
+    <p class="sm" id="pTxt" style="color:var(--amb)"></p>
     <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Latest trades</h3>
     <div class="scroll panel" style="margin-top:10px"><table><thead><tr><th>Entry (IST)</th><th>Pair</th><th>Side</th><th>Entry</th><th>SL</th><th>Exit</th><th>Result</th></tr></thead><tbody id="recent"></tbody></table></div>
 
@@ -396,6 +408,7 @@ function render(){
   const per=PAIRS.map(p=>({p,T:run(p[0],true),T0:run(p[0],false)}));
   const all=per.flatMap(x=>x.T),done=all.filter(t=>!t.open).sort((a,b)=>a.xt-b.xt),open=all.filter(t=>t.open);
   const S=st(done),t0=Math.min(...per.map(x=>closed(D[x.p[0]+'4h'])[0].t)),months=(Date.now()-t0)/2.63e9;
+  lastDone=done;lastMonths=months;prop();
   $('kpis').innerHTML=[['Trades',S.n],['Per mahina',(S.n/months).toFixed(1)],['Win',Math.round(S.w)+'%'],['Profit factor',S.pf.toFixed(2)],['Net R',sg(S.net)],['Max DD',S.dd.toFixed(1)+'R']]
     .map(k=>`<div class="panel kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
   const wins=done.filter(t=>t.R>0),loss=done.filter(t=>t.R<=0),aw=wins.reduce((s,t)=>s+t.R,0)/(wins.length||1),al=loss.reduce((s,t)=>s+t.R,0)/(loss.length||1);
@@ -419,6 +432,15 @@ function render(){
   $('recent').innerHTML=done.slice().reverse().slice(0,20).map(t=>`<tr><td>${ist(t.t)}</td><td>${esc(PAIRS.find(p=>p[0]===t.sym)[1])}</td><td><span class="side ${t.d>0?'B':'S'}">${t.d>0?'BUY':'SELL'}</span></td><td class="n">${fp(t.e)}</td><td class="n">${fp(t.sl)}</td><td class="n">${fp(t.x)}</td><td class="${t.R>0?'W':'L'}">${t.why} (${sg(t.R)}R)</td></tr>`).join('');
   open.forEach(t=>{const k=t.sym+t.t;if(!seen.has(k)){seen.add(k);if(!first&&notifOn)try{new Notification(`${t.d>0?'BUY':'SELL'} ${PAIRS.find(p=>p[0]===t.sym)[1]}`,{body:`Entry ${fp(t.e)}  SL ${fp(t.sl)}`,icon:'icon-192.png'})}catch(e){}}});first=false;
 }
+
+let lastDone=[],lastMonths=1;
+function prop(){const R=lastDone.map(t=>t.R);if(R.length<20){$('pOut').innerHTML='';return}
+  const r=+$('pRisk').value,tg=+$('pTgt').value,dd=+$('pDD').value,N=3000,pace=lastDone.length/lastMonths;let pass=0,fail=0,tr=[];
+  for(let k=0;k<N;k++){let eq=0,n=0;while(n<400){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){pass++;tr.push(n);break}if(eq<=-dd){fail++;break}}}
+  tr.sort((a,b)=>a-b);const med=tr.length?tr[tr.length>>1]:0,pp=Math.round(pass/N*100);
+  $('pOut').innerHTML=[['Pass chance',pp+'%'],['Fail chance',Math.round(fail/N*100)+'%'],['Pass ke liye trades',med?'~'+med:'–'],['Lagbhag time',med?'~'+Math.round(med/pace)+' mahine':'–']].map(k=>`<div class="panel kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+  $('pTxt').textContent=pp>=60?'Achha chance. Kam risk = zyada time lekin safe.':pp>=40?'Theek chance. Risk 0.5% ya kam rakho.':'Kam chance. Risk kam karo ya target chhota wala challenge lo.';}
+['pRisk','pTgt','pDD'].forEach(id=>$(id).addEventListener('change',prop));
 async function prices(){await Promise.all(PAIRS.map(p=>q(`/api/v3/ticker/price?symbol=${p[0]}`).then(r=>px[p[0]]=+r.price).catch(()=>{})))}
 const stamp=()=>$('engMsg').textContent='Live · last update '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST · price har minute, signal har 4h candle close par';
 async function boot(){
@@ -496,5 +518,6 @@ $('labRun').addEventListener('click',go);
 }
 </script>
 
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
