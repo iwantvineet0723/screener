@@ -121,10 +121,10 @@ details li{margin:4px 0}
     <div class="ctl"><button class="pill" id="notif" aria-pressed="false">Naye signal par alert</button></div>
     <div class="panel" style="margin-top:16px;padding:14px">
       <h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:0">Auto strategy finder</h3>
-      <p class="sm mut" style="margin:6px 0 10px">288 combinations (EMA, 1h/4h, SL, target, filter) try karta hai. Sirf pehle 70% data par chunta hai, last 30% naye data par check karta hai. Shart: 40%+ win rate, dono pairs par profit. PASS wali best strategy apne aap engine mein lag jaati hai (aapke phone par save rehti hai).</p>
+      <p class="sm mut" style="margin:6px 0 10px">288 combinations (EMA, 1h/4h, SL, target, filter) try karta hai. Sirf pehle 70% data par chunta hai, last 30% naye data par check karta hai. Shart: 40%+ win rate, dono pairs par profit. PASS wali strategies mein se jiska <b>prop pass chance</b> sabse zyada ho (neeche simulator ki settings ke hisaab se), wo apne aap engine mein lag jaati hai. Har 7 din mein page khulne par ye khud dobara search karta hai.</p>
       <div class="ctl" style="margin-top:0"><button id="fRun" style="min-height:46px;padding:0 20px;border-radius:23px;border:0;background:var(--sky);color:#00110e;font-weight:700">Nayi strategy dhundo</button><button class="pill" id="fReset">Default wapas</button></div>
       <div id="fMsg" class="sm mut" style="margin-top:10px"></div>
-      <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Strategy</th><th>Win%</th><th>PF (min)</th><th>Train R Gold / BTC</th><th>Test R Gold / BTC</th><th>Result</th></tr></thead><tbody id="fT"></tbody></table></div>
+      <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Strategy</th><th>Win%</th><th>PF (min)</th><th>Train R Gold / BTC</th><th>Test R Gold / BTC</th><th>Result</th><th>Prop pass</th></tr></thead><tbody id="fT"></tbody></table></div>
     </div>
 
     <div id="engMsg" class="mut sm" style="margin-top:10px">Binance se 2020 se ab tak ka data load ho raha hai (30-60 sec)…</div>
@@ -460,6 +460,8 @@ function prop(){const R=lastDone.map(t=>t.R);if(R.length<20){$('pOut').innerHTML
   $('pTxt').textContent=(tm?`Is time mein sirf ~${lim} trades aayenge. `:'')+(pp>=60?'Achha chance. Kam risk = zyada time lekin safe.':pp>=40?'Theek chance. Risk 0.5% ya kam rakho.':'Kam chance. Risk kam karo ya target chhota wala challenge lo.');}
 ['pRisk','pTgt','pDD','pTime'].forEach(id=>$(id).addEventListener('change',prop));
 
+function passChance(T){const R=T.map(t=>t.R);if(R.length<20)return 0;const g=id=>+$(id).value,r=g('pRisk'),tg=g('pTgt'),dd=g('pDD'),tm=g('pTime'),months=(Date.now()-Date.UTC(2020,0,1))/2.63e9,lim=tm?Math.max(1,Math.round(R.length/months*tm)):400;let pass=0;
+  for(let k=0;k<2000;k++){let eq=0,n=0;while(n<lim){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){pass++;break}if(eq<=-dd)break}}return Math.round(pass/20)}
 async function findStrat(){
   const btn=$('fRun');btn.disabled=true;const G=[];
   for(const tf of ['1h','4h'])for(const fast of [10,20,30])for(const slow of [50,100,200])for(const k of [2,3])for(const tp of [1.5,2,3,0])for(const flt of [0,1])G.push({tf,fast,slow,k,tp,flt});
@@ -469,10 +471,12 @@ async function findStrat(){
     res.push(r);if(g%12===0){$('fMsg').textContent=`Test ho raha hai: ${g+1}/${G.length} strategies…`;await new Promise(z=>setTimeout(z,0))}}
   const ok=res.filter(r=>r.tr.every(x=>x.n>=30&&x.w>=40&&x.net>0));
   ok.forEach(r=>r.sc=Math.min(...r.tr.map(x=>x.pf)));ok.sort((a,b)=>b.sc-a.sc);
-  const top=ok.slice(0,8),pick=top.find(r=>r.te.every(x=>x.net>0));
-  $('fT').innerHTML=top.map(r=>`<tr${r===pick?' style="background:rgba(34,240,214,.10)"':''}><td>${esc(desc(r.p))}</td><td class="n">${Math.round((r.tr[0].w+r.tr[1].w)/2)}%</td><td class="n">${r.sc.toFixed(2)}</td><td class="n">${r.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${r.te.map(x=>sg(x.net)).join(' / ')}</td><td class="${r.te.every(x=>x.net>0)?'pass':'fail'}">${r.te.every(x=>x.net>0)?'✓ PASS':'Fail'}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Koi strategy 40%+ win rate ke saath train par profit nahi de payi.</td></tr>';
+  const top=ok.slice(0,8);top.forEach(r=>{r.pt=r.te.every(x=>x.net>0);if(r.pt){const T=PAIRS.flatMap(q=>run(q[0],r.p).filter(t=>!t.open));r.pc=passChance(T)}});
+  const cand=top.filter(r=>r.pt).sort((a,b)=>b.pc-a.pc),pick=cand[0];
+  $('fT').innerHTML=top.map(r=>`<tr${r===pick?' style="background:rgba(34,240,214,.10)"':''}><td>${esc(desc(r.p))}</td><td class="n">${Math.round((r.tr[0].w+r.tr[1].w)/2)}%</td><td class="n">${r.sc.toFixed(2)}</td><td class="n">${r.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${r.te.map(x=>sg(x.net)).join(' / ')}</td><td class="${r.pt?'pass':'fail'}">${r.pt?'✓ PASS':'Fail'}</td><td class="n">${r.pt?r.pc+'%':'–'}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">Koi strategy 40%+ win rate ke saath train par profit nahi de payi.</td></tr>';
+  try{localStorage.setItem('nst-last',String(Date.now()))}catch(e){}
   if(pick){P=pick.p;try{localStorage.setItem('nst-strat',JSON.stringify(P))}catch(e){}render();
-    $('fMsg').textContent=`${G.length} strategies test hui. Best jo naye data par bhi PASS hui, wo engine mein laga di: ${desc(P)}.`}
+    $('fMsg').textContent=`${G.length} strategies test hui. Best jo naye data par bhi PASS hui, wo engine mein laga di (prop pass chance ${pick.pc}%): ${desc(P)}.`}
   else $('fMsg').textContent=`${G.length} strategies test hui, lekin top wali naye data (Test) par pass nahi hui. Engine purani strategy par hi hai.`;
   btn.disabled=false;btn.textContent='Dobara dhundo'}
 $('fRun').addEventListener('click',()=>{if(!D['BTCUSDT1h']){$('fMsg').textContent='Pehle data load hone do…';return}findStrat()});
@@ -483,6 +487,8 @@ async function boot(){
   try{const s0=Date.UTC(2020,0,1);for(const p of PAIRS){for(const iv of ['1h','4h','1d']){$('engMsg').textContent=`Data load: ${p[1]} ${iv}…`;put(p[0]+iv,await get(p[0],iv,s0))}}}
   catch(e){$('engMsg').textContent='Binance data load nahi hua. Internet check karke page refresh karo.';return}
   await prices();render();stamp();
+  let last=0;try{last=+localStorage.getItem('nst-last')||0}catch(e){}
+  if(Date.now()-last>7*864e5){$('fMsg').textContent='Hafte ki automatic strategy search chal rahi hai…';findStrat()}else $('fMsg').textContent='Last search: '+new Date(last).toLocaleDateString('en-IN')+'. Agli automatic search 7 din baad.';
   setInterval(async()=>{await prices();
     await Promise.all(PAIRS.flatMap(p=>['1h','4h','1d'].map(iv=>q(`/api/v3/klines?symbol=${p[0]}&interval=${iv}&limit=5`).then(r=>put(p[0]+iv,r.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],ct:+a[6]})))).catch(()=>{}))));
     render();stamp()},60000);
