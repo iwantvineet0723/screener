@@ -114,7 +114,7 @@ details.f>summary{list-style:none;cursor:pointer}details.f>summary::-webkit-deta
 .er .c{text-align:right}.er .c small{display:block;font-size:11px;color:var(--mut)}.er.done{background:rgba(255,255,255,.025)}.hit{color:var(--sky)}.miss{color:var(--pink)}
 .fx{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.tg{font-size:12px;padding:1px 8px;border-radius:10px;background:rgba(255,255,255,.08);white-space:nowrap}
 .er .cs{display:contents}
-@media(max-width:640px){.er{grid-template-columns:3.9em 1.5em minmax(0,1fr)}.er .cs{grid-column:3;display:flex;gap:16px}.er .c{text-align:left}}
+@media(max-width:640px){.er{grid-template-columns:4.2em 1.5em minmax(0,1fr)}.er .t{white-space:normal;line-height:1.25}.er .cs{grid-column:3;display:flex;gap:16px}.er .c{text-align:left}}
 
 /* setups + calc */
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
@@ -172,7 +172,7 @@ body{margin:0}
 <body>
 <canvas id="pc" aria-hidden="true"></canvas>
 <div class="top">
- <nav class="nav" aria-label="Sections"><a href="#bias">Bias board</a><a href="#chart">Chart</a><a href="#fund">Fundamental snapshot</a><a href="#mkt">Sessions</a><a href="#calc">Position size</a>
+ <nav class="nav" aria-label="Sections"><a href="#bias">Bias board</a><a href="#chart">Chart</a><a href="#fund">Fundamental snapshot</a><a href="#news">News</a><a href="#mkt">Sessions</a><a href="#calc">Position size</a>
   <span class="stat"><span class="dot" id="liveDot"></span><span id="liveTxt">Connecting…</span><button class="pill" id="snd" aria-pressed="false" style="min-height:30px;padding:0 10px">🔔 Alerts off</button></span></nav>
  <div class="tape" id="tape"></div>
 </div>
@@ -197,8 +197,14 @@ body{margin:0}
  <p class="lead" id="fundLead"></p>
  <div class="two"><div class="panel"><h3>Macro bias (snapshot)</h3><div id="fScores"></div><p class="mut sm" id="fStamp"></p></div><div class="panel"><h3>Snapshot headline</h3><p id="fHead" style="margin:6px 0 0"></p><div id="fNotes"></div></div></div>
  <details style="margin-top:14px" class="panel"><summary style="cursor:pointer;color:var(--sky)">Factor heatmap (22 factors, snapshot)</summary><div class="hm" id="hm" style="margin-top:10px"></div></details>
- <details style="margin-top:14px" class="panel"><summary style="cursor:pointer;color:var(--sky)">News calendar (Mon–Fri subah 8:05 aur shaam 6:05 IST update hota hai)</summary><div class="cal" id="calList" style="margin-top:10px"></div></details>
- <details style="margin-top:14px" class="panel"><summary style="cursor:pointer;color:var(--sky)">2026 story</summary><div class="story" id="storyG" style="margin-top:10px"></div></details>
+  <details style="margin-top:14px" class="panel"><summary style="cursor:pointer;color:var(--sky)">2026 story</summary><div class="story" id="storyG" style="margin-top:10px"></div></details>
+</div></section>
+
+<section class="band" id="news"><div class="wrap">
+ <h2>News calendar — 🔴 Red · 🟠 Orange · 🟡 Yellow</h2>
+ <p class="lead">Sab times IST. Actual: <span class="hit">blue</span> = USD-negative surprise (gold/silver/BTC ke liye acha), <span class="miss">pink</span> = USD-positive surprise. Mon–Fri subah 8:05 aur shaam 6:05 IST update hota hai.</p>
+ <div class="filters" id="fImp"></div><div class="filters" id="fCur"></div>
+ <div class="cal" id="calList"></div>
 </div></section>
 
 <section class="band" id="mkt"><div class="wrap two">
@@ -445,9 +451,18 @@ const cellBg=v=>v===0?"rgba(255,255,255,.06)":v>0?`rgba(34,240,214,${[0,.25,.55,
 function heat(){const v=vals();let g="",h=`<div class="hrow h"><div>Factor</div>${K.map(k=>`<div>${k}</div>`).join("")}</div>`;
  D.factors.forEach((f,i)=>{if(f[0]!==g){g=f[0];h+=`<div class="grp">${esc(g)}</div>`}
  h+=`<details class="f"><summary class="hrow"><div class="fl">${esc(f[1])}</div>${K.map((k,j)=>`<div class="cell" style="background:${cellBg(v[i][j])};color:${Math.abs(v[i][j])>=2?"#00110e":"#fff"}">${v[i][j]>0?"+":""}${v[i][j]}</div>`).join("")}</summary><div class="ev">${esc(f[2])}</div></details>`});$("hm").innerHTML=h}
-function cal(){const fold={r:"🔴",o:"🟠",y:"🟡"};let g="",h="";D.cal.filter(e=>e[3]!=="y").forEach(e=>{if(e[0]!==g){g=e[0];h+=`<div class="dh">${esc(g)}</div>`}
+let fi="ro",fc="all";
+const IMP=[["ro","🔴🟠 Red + Orange"],["r","🔴 Red only"],["all","All (+🟡)"]],CUR=[["all","All currencies"],["USD","USD only"],["XAU","Gold-moving"],["XAG","Silver-moving"],["BTC","BTC-moving"]];
+function cal(){const fold={r:"🔴",o:"🟠",y:"🟡"};
+ $("fImp").innerHTML=IMP.map(([k,n])=>`<button class="pill" data-i="${k}" aria-pressed="${fi===k}">${n}</button>`).join("");
+ $("fCur").innerHTML=CUR.map(([k,n])=>`<button class="pill" data-c="${k}" aria-pressed="${fc===k}">${n}</button>`).join("");
+ const L=D.cal.filter(e=>(fi==="all"||(fi==="r"?e[3]==="r":e[3]!=="y"))&&(fc==="all"||(fc==="USD"?e[2]==="USD":String(e[10]).includes(fc))));
+ let g="",h="";L.forEach(e=>{if(e[0]!==g){g=e[0];h+=`<div class="dh">${esc(g)}</div>`}
  const act=e[5]?`<span class="${e[8]>0?"hit":e[8]<0?"miss":""}">${esc(e[5])}</span>`:"<span class='mut'>—</span>";
- h+=`<div class="er"><div class="t">${esc(e[1])}</div><div class="fd">${fold[e[3]]}</div><div class="n"><b>${esc(e[2])} · ${esc(e[4])}</b><span>${esc(e[9])}</span></div><div class="cs"><div class="c"><small>Actual</small>${act}</div><div class="c"><small>Forecast</small>${esc(e[6])}</div><div class="c"><small>Previous</small>${esc(e[7])}</div></div></div>`});$("calList").innerHTML=h}
+ h+=`<div class="er ${e[5]?"done":""}"><div class="t">${esc(e[1])}</div><div class="fd">${fold[e[3]]||""}</div><div class="n"><b>${esc(e[2])} · ${esc(e[4])}</b><span>${esc(e[9])}</span><div class="fx">${e[10]&&e[10]!=="—"?String(e[10]).split(" ").map(t=>`<span class="tg">${esc(t)}</span>`).join(""):""}</div></div><div class="cs"><div class="c"><small>Actual</small>${act}</div><div class="c"><small>Forecast</small>${esc(e[6])}</div><div class="c"><small>Previous</small>${esc(e[7])}</div></div></div>`});
+ $("calList").innerHTML=h||`<p class="mut" style="padding:12px">Is filter me koi event nahi.</p>`}
+$("fImp").addEventListener("click",e=>{const b=e.target.closest("button");if(b){fi=b.dataset.i;cal()}});
+$("fCur").addEventListener("click",e=>{const b=e.target.closest("button");if(b){fc=b.dataset.c;cal()}});
 
 /* ---------- board ---------- */
 const T={},SIG={},PREV={};let snd=LS.get("snd",false),lastHits="";
