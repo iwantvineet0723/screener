@@ -74,7 +74,7 @@ nav.jump a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;paddin
   </div>
 </header>
 <nav class="jump">
-  <a href="#engine">Signal engine</a><a href="#signals">Ratings</a><a href="#news">News</a><a href="#calendar">Calendar</a><a href="#movers">Crypto heatmap</a><a href="./">Screener</a>
+  <a href="#engine">Signal engine</a><a href="#lab">Strategy lab</a><a href="#signals">Ratings</a><a href="#news">News</a><a href="#calendar">Calendar</a><a href="#movers">Crypto heatmap</a><a href="./">Screener</a>
 </nav>
 
 <style>
@@ -154,6 +154,33 @@ details li{margin:4px 0}
         <li><b>TP version:</b> purana trend pullback, sirf comparison ke liye.</li>
       </ul>
       <p class="sm mut">Har trade ke R mein Binance fees (0.1% entry + 0.1% exit) ghata di gayi hai; isliye BE trade thoda minus dikhega. Pichla result aage ki guarantee nahi hai. Ye financial advice nahi hai.</p>
+    </details>
+  </div>
+</section>
+
+<style>
+#labRun{min-height:46px;padding:0 20px;border-radius:23px;border:0;background:var(--sky);color:#00110e;font-weight:700}
+.pass{color:var(--sky);font-weight:700}.fail{color:var(--pink)}
+</style>
+<section class="band" id="lab">
+  <div class="wrap">
+    <h2>Strategy lab</h2>
+    <p class="lead">2020 se ab tak ka Gold (PAXG) aur BTC data, 7 strategies, fees (0.1% per side) ke baad. Pehle 70% data = "Train", last 30% = "Test" (naya data). Pass tabhi jab Train aur Test dono mein, dono pairs par profit ho.</p>
+    <button id="labRun">Test chalao</button>
+    <div id="labMsg" class="sm mut" style="margin-top:10px"></div>
+    <div class="scroll panel" style="margin-top:12px"><table><thead><tr><th>Strategy</th><th>Pair</th><th>Trades/mahina</th><th>Win%</th><th>PF</th><th>Train R</th><th>Test R</th><th>Max DD R</th><th>Result</th></tr></thead><tbody id="labT"><tr><td colspan="9" class="mut">"Test chalao" dabao (data load hone mein 20-40 sec lag sakte hain).</td></tr></tbody></table></div>
+    <details>
+      <summary>Strategies kya hain</summary>
+      <ul>
+        <li><b>S1 Donchian 20 (4h):</b> close pichle 20 candles ke high ke upar = Buy (low ke neeche = Sell). SL 2 ATR. Exit jab close pichle 10 candles ke ulte extreme ke paar.</li>
+        <li><b>S2 Turtle 55/20 (4h):</b> wahi, 55 candle breakout, 20 candle exit, SL 2 ATR.</li>
+        <li><b>S3 EMA 20/100 (4h):</b> EMA 20 upar cross = Buy, neeche = Sell. Exit ulte cross par, SL 3 ATR.</li>
+        <li><b>S4 Turtle daily 20/10:</b> daily chart par 20 din breakout, 10 din exit, SL 2 ATR.</li>
+        <li><b>S5 RSI-2 dip buy (daily):</b> price SMA 200 ke upar aur RSI(2) &lt; 10 = Buy; close SMA 5 ke upar = exit. Ulta Sell ke liye. SL 3 ATR, max 10 din.</li>
+        <li><b>S6 Bollinger squeeze (4h):</b> band 50 candles mein sabse patle, phir close band ke bahar = entry. SL beech wali line, target 2R.</li>
+        <li><b>S7 Trend filter (daily):</b> close SMA 50 ke upar aur SMA 50 upar ja raha = Buy, ulta = Sell. Exit jab condition toote, SL 3 ATR.</li>
+      </ul>
+      <p class="sm mut">PF (profit factor) = total profit ÷ total loss. 1.3 se upar achha maana jaata hai. Max DD = sabse bada gira hua daur (R mein). Pichla result aage ki guarantee nahi.</p>
     </details>
   </div>
 </section>
@@ -532,6 +559,63 @@ $('notif').addEventListener('click',async e=>{
   e.target.setAttribute('aria-pressed',notifOn);e.target.textContent=notifOn?'Alert ON':'Naye signal par alert'});
 new ResizeObserver(()=>{if(Object.keys(data).length)render()}).observe($('eq'));
 boot();
+}
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id),FEE=0.001,PAIRS=[['PAXGUSDT','Gold'],['BTCUSDT','BTC']],HOSTS=['https://data-api.binance.vision','https://api.binance.com'];
+const D={};
+async function get(sym,iv,start){let out=[],st=start;
+  while(true){let rows=null;for(const h of HOSTS){try{const r=await fetch(`${h}/api/v3/klines?symbol=${sym}&interval=${iv}&limit=1000&startTime=${st}`);if(r.ok){rows=await r.json();break}}catch(e){}}
+    if(!rows)throw new Error('net');if(!rows.length)break;
+    out=out.concat(rows.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],ct:+a[6]})));st=+rows[rows.length-1][0]+1;
+    $('labMsg').textContent=`${sym} ${iv}: ${out.length} candles…`;if(rows.length<1000)break}
+  return out.filter(x=>x.ct<Date.now())}
+const ema=(a,n)=>{const k=2/(n+1),o=[];let e=a[0];a.forEach((v,i)=>{e=i?v*k+e*(1-k):v;o.push(e)});return o};
+const sma=(a,n)=>{const o=[];let s=0;a.forEach((v,i)=>{s+=v;if(i>=n)s-=a[i-n];o.push(i>=n-1?s/n:NaN)});return o};
+const rsiN=(c,n)=>{const o=Array(c.length).fill(50);let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=Math.max(d,0),w=Math.max(-d,0);if(i<=n){g+=u/n;l+=w/n}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n}if(i>=n)o[i]=l===0?100:100-100/(1+g/l)}return o};
+const atrA=(b,n=14)=>{const o=[];let a=0;b.forEach((x,i)=>{const tr=i?Math.max(x.h-x.l,Math.abs(x.h-b[i-1].c),Math.abs(x.l-b[i-1].c)):x.h-x.l;a=i<n?(a*i+tr)/(i+1):(a*(n-1)+tr)/n;o.push(a)});return o};
+const hh=(b,i,n)=>{let m=-1e18;for(let k=i-n;k<i;k++)m=Math.max(m,b[k].h);return m},ll=(b,i,n)=>{let m=1e18;for(let k=i-n;k<i;k++)m=Math.min(m,b[k].l);return m};
+function bt(b,warm,enter,exit){const T=[];let tr=null;
+  for(let i=warm;i<b.length;i++){const x=b[i];
+    if(tr){const L=tr.d>0;let px=null;
+      if(L?x.l<=tr.sl:x.h>=tr.sl)px=L?Math.min(x.o,tr.sl):Math.max(x.o,tr.sl);
+      else if(tr.tp&&(L?x.h>=tr.tp:x.l<=tr.tp))px=tr.tp;
+      else if(exit(i,tr))px=x.c;
+      if(px!==null){tr.R=tr.d*(px-tr.e)/tr.risk-2*FEE*tr.e/tr.risk;T.push(tr);tr=null}
+      continue}
+    const s=enter(i);if(s){const risk=Math.abs(x.c-s.sl);if(risk>0)tr={t:x.t,i,d:s.d,e:x.c,sl:s.sl,tp:s.tp,risk}}}
+  return T}
+const S=[
+ ['S1 Donchian 20 (4h)','4h',b=>{const a=atrA(b);return bt(b,25,i=>{const c=b[i].c;if(c>hh(b,i,20))return{d:1,sl:c-2*a[i]};if(c<ll(b,i,20))return{d:-1,sl:c+2*a[i]}},(i,t)=>t.d>0?b[i].c<ll(b,i,10):b[i].c>hh(b,i,10))}],
+ ['S2 Turtle 55/20 (4h)','4h',b=>{const a=atrA(b);return bt(b,60,i=>{const c=b[i].c;if(c>hh(b,i,55))return{d:1,sl:c-2*a[i]};if(c<ll(b,i,55))return{d:-1,sl:c+2*a[i]}},(i,t)=>t.d>0?b[i].c<ll(b,i,20):b[i].c>hh(b,i,20))}],
+ ['S3 EMA 20/100 (4h)','4h',b=>{const c=b.map(x=>x.c),f=ema(c,20),s=ema(c,100),a=atrA(b);return bt(b,110,i=>{if(f[i]>s[i]&&f[i-1]<=s[i-1])return{d:1,sl:c[i]-3*a[i]};if(f[i]<s[i]&&f[i-1]>=s[i-1])return{d:-1,sl:c[i]+3*a[i]}},(i,t)=>t.d>0?f[i]<s[i]:f[i]>s[i])}],
+ ['S4 Turtle daily 20/10','1d',b=>{const a=atrA(b);return bt(b,25,i=>{const c=b[i].c;if(c>hh(b,i,20))return{d:1,sl:c-2*a[i]};if(c<ll(b,i,20))return{d:-1,sl:c+2*a[i]}},(i,t)=>t.d>0?b[i].c<ll(b,i,10):b[i].c>hh(b,i,10))}],
+ ['S5 RSI-2 dip buy (daily)','1d',b=>{const c=b.map(x=>x.c),m200=sma(c,200),m5=sma(c,5),r=rsiN(c,2),a=atrA(b);return bt(b,201,i=>{if(c[i]>m200[i]&&r[i]<10)return{d:1,sl:c[i]-3*a[i]};if(c[i]<m200[i]&&r[i]>90)return{d:-1,sl:c[i]+3*a[i]}},(i,t)=>i-t.i>=10||(t.d>0?c[i]>m5[i]:c[i]<m5[i]))}],
+ ['S6 Bollinger squeeze (4h)','4h',b=>{const c=b.map(x=>x.c),m=sma(c,20),sd=c.map((v,i)=>{if(i<19)return NaN;let s=0;for(let k=i-19;k<=i;k++)s+=(c[k]-m[i])**2;return Math.sqrt(s/20)}),w=sd.map((v,i)=>4*v/m[i]);
+   return bt(b,75,i=>{let mn=1e9;for(let k=i-50;k<i;k++)mn=Math.min(mn,w[k]);if(w[i-1]>mn*1.1)return;const up=m[i]+2*sd[i],dn=m[i]-2*sd[i];
+     if(c[i]>up){const sl=m[i];return{d:1,sl,tp:c[i]+2*(c[i]-sl)}}if(c[i]<dn){const sl=m[i];return{d:-1,sl,tp:c[i]-2*(sl-c[i])}}},()=>false)}],
+ ['S7 Trend filter SMA50 (daily)','1d',b=>{const c=b.map(x=>x.c),m=sma(c,50),a=atrA(b);const up=i=>c[i]>m[i]&&m[i]>m[i-5],dn=i=>c[i]<m[i]&&m[i]<m[i-5];
+   return bt(b,56,i=>{if(up(i)&&!up(i-1))return{d:1,sl:c[i]-3*a[i]};if(dn(i)&&!dn(i-1))return{d:-1,sl:c[i]+3*a[i]}},(i,t)=>t.d>0?!up(i):!dn(i))}]];
+function st(T){let w=0,gp=0,gl=0,cum=0,pk=0,dd=0;T.forEach(t=>{if(t.R>0){w++;gp+=t.R}else gl-=t.R;cum+=t.R;pk=Math.max(pk,cum);dd=Math.max(dd,pk-cum)});return{n:T.length,w:T.length?w/T.length*100:0,pf:gl?gp/gl:gp?99:0,net:cum,dd}}
+const sg=v=>(v>=0?'+':'')+v.toFixed(1);
+async function go(){
+  const btn=$('labRun');btn.disabled=true;btn.textContent='Chal raha hai…';
+  try{const start=Date.UTC(2020,0,1);
+    for(const p of PAIRS)for(const iv of ['4h','1d'])if(!D[p[0]+iv])D[p[0]+iv]=await get(p[0],iv,start);
+  }catch(e){$('labMsg').textContent='Binance data load nahi hua. Internet check karke dobara dabao.';btn.disabled=false;btn.textContent='Test chalao';return}
+  const rows=[],pass={};
+  for(const s of S){for(const p of PAIRS){const b=D[p[0]+s[1]];if(!b||b.length<300)continue;
+    const T=s[2](b),split=b[0].t+(b[b.length-1].t-b[0].t)*0.7,tr=st(T.filter(t=>t.t<split)),te=st(T.filter(t=>t.t>=split)),al=st(T);
+    const months=(b[b.length-1].t-b[0].t)/2.63e9,ok=tr.net>0&&te.net>0;pass[s[0]]=(pass[s[0]]??true)&&ok;
+    rows.push([s[0],p[1],(al.n/months).toFixed(1),Math.round(al.w)+'%',al.pf.toFixed(2),sg(tr.net),sg(te.net),al.dd.toFixed(1),ok,
+      new Date(b[0].t).getFullYear()])}}
+  $('labT').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]} <span class="mut sm">(${r[9]}+)</span></td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n ${r[5][0]==='+'?'W':'L'}">${r[5]}</td><td class="n ${r[6][0]==='+'?'W':'L'}">${r[6]}</td><td class="n">${r[7]}</td><td class="${pass[r[0]]?'pass':r[8]?'':'fail'}">${pass[r[0]]?'✓ PASS':r[8]?'Is pair par ok':'Fail'}</td></tr>`).join('');
+  const P=Object.keys(pass).filter(k=>pass[k]);
+  $('labMsg').textContent=P.length?`Pass hui: ${P.join(', ')}`:'Koi strategy dono pairs par pass nahi hui.';
+  btn.disabled=false;btn.textContent='Dobara chalao'}
+$('labRun').addEventListener('click',go);
 }
 </script>
 
