@@ -187,7 +187,7 @@ details li{margin:4px 0}
     <div class="bgrid" id="bCards"></div>
     <div class="panel" style="margin-top:12px;padding:12px 14px">
       <b>News sentiment (free, bina Claude ke)</b>
-      <p class="sm mut" style="margin:4px 0 8px">Alpha Vantage ki free key daalo. App khud Gold, USD aur BTC ki taaza news padh ke bullish/bearish score nikaalega (har 3 ghante). Key sirf aapke phone mein save hoti hai.</p>
+      <p class="sm mut" style="margin:4px 0 8px">Bina key ke bhi chalta hai: app khud Google News ki taaza Gold, USD aur BTC headlines padh ke bullish/bearish score nikaalta hai (har ghante). Alpha Vantage key optional hai; agar uska news chala to wo use hoga. Key sirf aapke phone mein save hoti hai.</p>
       <div class="ctl" style="margin-top:0"><input id="avKey" type="password" placeholder="Alpha Vantage API key" autocomplete="off" style="min-height:42px;font-size:16px;background:#0c1517;border:1px solid var(--line);border-radius:10px;padding:0 12px;color:var(--ink);flex:1;min-width:180px"><button class="pill" id="avSave">Save</button><button class="pill" id="avNow">Abhi update</button></div>
       <div id="avOut" class="sm" style="margin-top:10px"></div>
       <div id="avNews" style="margin-top:6px"></div>
@@ -678,19 +678,32 @@ const base=()=>D.factors.map(f=>f[3].slice());
 
 let NS=null;
 const avK=()=>{try{return localStorage.getItem('nst-avkey')||''}catch(e){return ''}};
-async function avQ(t,key){const r=await fetch(`https://www.alphavantage.co/query?function=NEWS_SENTIMENT&tickers=${encodeURIComponent(t)}&sort=LATEST&limit=50&apikey=${encodeURIComponent(key)}`);const j=await r.json();if(!j.feed)throw new Error(j.Information||j.Note||j['Error Message']||'no feed');return j.feed}
+async function avQ(t,key){const r=await fetch(`https://www.alphavantage.co/query?function=NEWS_SENTIMENT&tickers=${encodeURIComponent(t)}&apikey=${encodeURIComponent(key)}`);const j=await r.json();if(!j.feed)throw new Error(j.Information||j.Note||j['Error Message']||'no feed');return j.feed}
 function avScore(feed,t){let s=0,w=0;const now=Date.now(),H=[];feed.forEach(it=>{const ts=it.time_published||'',tt=Date.UTC(+ts.slice(0,4),+ts.slice(4,6)-1,+ts.slice(6,8),+ts.slice(9,11),+ts.slice(11,13));if(now-tt>48*36e5)return;
   const x=(it.ticker_sentiment||[]).find(z=>z.ticker===t);if(!x)return;const rel=+x.relevance_score||0,sc=+x.ticker_sentiment_score||0;s+=rel*sc;w+=rel;if(rel>=.3)H.push({t:it.title,u:it.url,src:it.source,sc,tt})});
   return {v:w?Math.max(-100,Math.min(100,Math.round(s/w/.35*100))):null,n:H.length,H:H.sort((a,b)=>b.tt-a.tt).slice(0,4)}}
-async function avRun(force){const key=avK();if(!key){$('avOut').textContent='Key nahi daali. Bina key ke bias sirf live technical + snapshot se banega.';return}
+const GQ={GOLD:'gold price',USD:'US dollar index',BTC:'bitcoin price'},BULL=/\b(rise[sn]?|rising|rose|gain(s|ed)?|jump(s|ed)?|surge[sd]?|soar(s|ed)?|rall(y|ies|ied)|climb(s|ed)?|record high|higher|up\b|rebound(s|ed)?|bounce[sd]?|strength(en)?s?|bullish|advance[sd]?|spike[sd]?|recover(s|ed|y)?)\b/i,BEAR=/\b(fall(s|en)?|fell|drop(s|ped)?|slide[sd]?|slip(s|ped)?|slump(s|ed)?|plunge[sd]?|tumble[sd]?|sink(s)?|sank|lower|down\b|declin(e|es|ed)|weak(en|ens|er)?|bearish|loss(es)?|crash(es|ed)?|retreat(s|ed)?|sell-?off|pressure)\b/i;
+async function rssRun(){const out={};for(const k of Object.keys(GQ)){const rss='https://news.google.com/rss/search?q='+encodeURIComponent(GQ[k]+' when:1d')+'&hl=en-US&gl=US&ceid=US:en';
+    const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));const j=await r.json();if(j.status!=='ok')throw new Error(j.message||'rss');
+    let b=0,d=0;const H=[];(j.items||[]).slice(0,30).forEach(it=>{const t=it.title||'',u=BULL.test(t),n=BEAR.test(t),sc=u&&!n?0.3:n&&!u?-0.3:0;if(sc>0)b++;else if(sc<0)d++;if(sc&&H.length<4)H.push({t,u:it.link,sc,tt:Date.parse(it.pubDate)||0})});
+    out[k]={v:b+d>=3?Math.round((b-d)/(b+d)*100):null,n:b+d,H}}return out}
+async function avRun(force){const key=avK();
+  let c=null;try{c=JSON.parse(localStorage.getItem('nst-avc')||'null')}catch(e){}
+  if(!force&&c&&Date.now()-c.at<(c.src==='rss'?36e5:3*36e5)){NS=c.ns;avShow(c.at,c.src);cards();return}
+  $('avOut').textContent='News padh raha hai…';let src='av',out=null,err='';
+  if(key){try{out={};for(const [k,t] of [['GOLD','GLD'],['USD','FOREX:USD'],['BTC','CRYPTO:BTC']]){out[k]=avScore(await avQ(t,key),t)}}catch(e){out=null;err=String(e.message||e)}}
+  if(!out){try{out=await rssRun();src='rss'}catch(e){err+=' '+String(e.message||e)}}
+  if(out){NS=out;try{localStorage.setItem('nst-avc',JSON.stringify({at:Date.now(),ns:out,src}))}catch(e){}avShow(Date.now(),src);cards()}
+  else{$('avOut').textContent='News load nahi hui. Thodi der baad "Abhi update" dabao.'+(c?' Purana result dikha raha hoon.':'');if(c){NS=c.ns;avShow(c.at,c.src)}}}
+async function avRunOld(force){const key=avK();if(!key){return}
   let c=null;try{c=JSON.parse(localStorage.getItem('nst-avc')||'null')}catch(e){}
   if(!force&&c&&Date.now()-c.at<3*36e5){NS=c.ns;avShow(c.at);return}
   $('avOut').textContent='News padh raha hai…';
   try{const out={};for(const [k,t] of [['GOLD','GLD'],['USD','FOREX:USD'],['BTC','CRYPTO:BTC']]){out[k]=avScore(await avQ(t,key),t)}
     NS=out;try{localStorage.setItem('nst-avc',JSON.stringify({at:Date.now(),ns:out}))}catch(e){}avShow(Date.now());cards()}
   catch(e){$('avOut').textContent='News load nahi hui: '+String(e.message||e).slice(0,140)+(c?' · purana result dikha raha hoon.':'');if(c){NS=c.ns;avShow(c.at)}}}
-function avShow(at){const f=v=>v===null?'n/a':(v>0?'+':'')+v,L={GOLD:'Gold (GLD) news',USD:'US Dollar news',BTC:'Bitcoin news'};
-  $('avOut').innerHTML=Object.keys(NS).map(k=>`<span style="margin-right:14px">${L[k]}: <b style="color:${col(NS[k].v||0)}">${f(NS[k].v)}</b> <span class="mut">(${NS[k].n} news)</span></span>`).join('')+`<div class="mut" style="margin-top:4px">Update: ${new Date(at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})} IST</div>`;
+function avShow(at,src){const f=v=>v===null?'n/a':(v>0?'+':'')+v,L={GOLD:'Gold news',USD:'US Dollar news',BTC:'Bitcoin news'};
+  $('avOut').innerHTML=Object.keys(NS).map(k=>`<span style="margin-right:14px">${L[k]}: <b style="color:${col(NS[k].v||0)}">${f(NS[k].v)}</b> <span class="mut">(${NS[k].n} news)</span></span>`).join('')+`<div class="mut" style="margin-top:4px">Source: ${src==='av'?'Alpha Vantage sentiment':'Google News headlines (free, bina key)'} · Update: ${new Date(at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})} IST</div>`;
   $('avNews').innerHTML=Object.values(NS).flatMap(x=>x.H).slice(0,8).map(h=>`<div class="lv2"><a href="${esc(h.u)}" style="color:var(--ink);text-decoration:none">${esc(h.t)}</a><b style="color:${h.sc>0.15?'var(--sky)':h.sc<-0.15?'var(--pink)':'var(--mut)'};margin-left:8px">${h.sc>0.15?'▲':h.sc<-0.15?'▼':'•'}</b></div>`).join('')}
 function newsBias(k){if(!NS)return null;const g=NS.GOLD&&NS.GOLD.v,u=NS.USD&&NS.USD.v,b=NS.BTC&&NS.BTC.v;
   if(k==='BTC')return b===null&&u===null?null:Math.round((b||0)*.7-(u||0)*.3);return g===null&&u===null?null:Math.round((g||0)*.6-(u||0)*.4)}
@@ -703,7 +716,7 @@ function cards(){const F=fs(base()),{a,w}=fw();
     return `<div class="panel bcard"><div class="row"><b style="font:600 18px 'Space Grotesk',sans-serif">${esc(D.assets[k].name)}</b><span class="sm mut">${PX[k]?'Live '+PX[k].toLocaleString('en-US',{maximumFractionDigits:2}):esc(D.assets[k].px)}</span></div>
     <div class="vd" style="color:${col(ov)};text-shadow:0 0 16px ${col(ov)}">${verdict(ov)}</div><div class="sm mut">Overall bias ${ov>0?'+':''}${ov} / 100 · ${ov>=25?'flow upar ki taraf':ov<=-25?'flow neeche ki taraf':'abhi saaf direction nahi'}</div>
     <div class="meter"><i style="left:${pos}%"></i></div>
-    <div class="mini"><div><span>Technical (live)</span><b style="color:${tc===null?'var(--mut)':col(tc)}">${tc===null?'n/a':(tc>0?'+':'')+tc}</b></div><div><span>Macro (snapshot ${Math.round(w*100)}%)</span><b style="color:${col(mac)}">${mac>0?'+':''}${mac}</b></div><div><span>News (live)</span><b style="color:${nb===null?'var(--mut)':col(nb)}">${nb===null?'key daalo':(nb>0?'+':'')+nb}</b></div></div>
+    <div class="mini"><div><span>Technical (live)</span><b style="color:${tc===null?'var(--mut)':col(tc)}">${tc===null?'n/a':(tc>0?'+':'')+tc}</b></div><div><span>Macro (snapshot ${Math.round(w*100)}%)</span><b style="color:${col(mac)}">${mac>0?'+':''}${mac}</b></div><div><span>News (live)</span><b style="color:${nb===null?'var(--mut)':col(nb)}">${nb===null?'load…':(nb>0?'+':'')+nb}</b></div></div>
     ${top.length?`<ul class="why">${top.map(x=>`<li>${esc(x.n)}</li>`).join('')}</ul>`:''}</div>`}).join('');
   $('bNote').textContent=(a>7?'⚠ Macro/news snapshot ek hafte se purana hai, isliye bias sirf live technical se ban raha hai. ':a>3?'Macro snapshot kuch din purana hai, uska asar aadha kiya gaya hai. ':'')+'Silver ka live technical yahan nahi hai (sirf macro). Bias direction ka idea hai, guarantee nahi. Badi news ke 15–30 min baad hi trade lo.'}
 function head(){const {a}=fw(),d=Math.floor(a),b=$('bAge');b.textContent=d<1?'aaj ka':d+' din purana';b.style.background=a<2?'rgba(34,240,214,.2)':a<7?'rgba(255,195,90,.25)':'rgba(255,77,94,.25)';
