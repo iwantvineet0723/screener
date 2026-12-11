@@ -156,7 +156,7 @@ details li{margin:4px 0}
     <div class="ctl"><label for="cost" class="mut sm">Trading cost</label><select id="cost"><option value="prop">Prop firm (Gold 0.02%, BTC 0.05% per side)</option><option value="bin">Binance (0.1% per side)</option></select><button class="pill" id="notif" aria-pressed="false">Naye signal par alert</button></div>
     <div class="panel" style="margin-top:16px;padding:14px">
       <h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:0">Auto strategy finder · prop jaldi pass mode</h3>
-      <p class="sm mut" style="margin:6px 0 10px">Gold aur BTC par ~6300 strategies (15m, 1h, 4h · 5 strategy families ke ~6400 versions, <b>har hafte ~1000 nayi strategies</b> (8 entries: EMA, pullback, Donchian, Bollinger, Supertrend, MACD, inside bar, pichle din ka high/low · filters · trailing SL, time exit) aur pichle hafton ki "hall of fame" strategies · alag SL, target, breakeven, filters). Sakht shart: kam se kam 300 asli trades, 55%+ win rate, PF 1.2+, dono pairs par Train (pehla 70%) aur Test (naya 30%) dono mein profit, aur data ke teeno hisson (shuru/beech/aakhri) mein alag alag profit. Inme se jo <b>neeche simulator ki settings</b> (default: 1 mahina) mein sabse zyada pass chance de, wo apne aap engine mein lag jaati hai. Kisi aur ko lagana ho to uski row mein "Lagao" dabao. Har 7 din mein ye search khud dobara chalti hai.</p>
+      <p class="sm mut" style="margin:6px 0 10px">Gold aur BTC par ~6300 strategies (15m, 1h, 4h · <b>18 strategy types</b> ke ~6900 versions aur <b>har hafte ~1000 nayi</b> (EMA, pullback, Donchian, Bollinger, Supertrend, MACD, inside bar, pichle din/hafte ka high/low, London breakout, NY ORB, Asian fade, liquidity sweep + FVG, Ichimoku, Heikin Ashi, Keltner squeeze, volume spike, VWAP trend/reversion · filters · trailing SL, time exit) aur pichle hafton ki "hall of fame" strategies · alag SL, target, breakeven, filters). Sakht shart: kam se kam 300 asli trades, 55%+ win rate, PF 1.2+, dono pairs par Train (pehla 70%) aur Test (naya 30%) dono mein profit, aur data ke teeno hisson (shuru/beech/aakhri) mein alag alag profit. Inme se jo <b>neeche simulator ki settings</b> (default: 1 mahina) mein sabse zyada pass chance de, wo apne aap engine mein lag jaati hai. Kisi aur ko lagana ho to uski row mein "Lagao" dabao. Har 7 din mein ye search khud dobara chalti hai.</p>
       <div class="ctl" style="margin-top:0"><button id="fRun" style="min-height:46px;padding:0 20px;border-radius:23px;border:0;background:var(--sky);color:#00110e;font-weight:700">Nayi strategy dhundo</button><button class="pill" id="fReset">Default wapas</button></div>
       <div id="fMsg" class="sm mut" style="margin-top:10px"></div>
       <h4 style="margin:14px 0 4px;font:600 15px 'Space Grotesk',sans-serif">Timeframe-wise summary</h4>
@@ -206,6 +206,9 @@ details li{margin:4px 0}
         <li><b>Bollinger dip in trend:</b> uptrend (EMA 50 &gt; 200) mein close lower Bollinger band ke neeche jaaye aur agli candle wapas andar close ho = Buy. Downtrend mein upper band se ulta = Sell.</li>
         <li><b>Supertrend flip:</b> Supertrend (ATR 10, 2x ya 3x) neeche se upar palte = Buy, upar se neeche = Sell. Exit: target, SL, ya Supertrend ulta palte.</li>
         <li><b>Har hafte nayi:</b> MACD cross, inside bar breakout, pichle din ka high/low breakout jaisi entries ko filters aur exits (trailing SL, time exit) ke saath jod kar ~1000 nayi strategies banti hain. Jo pass hoti hain wo "hall of fame" mein jaati hain aur har hafte dobara test hoti hain.</li>
+        <li><b>Session (UTC time, IST = UTC + 5:30):</b> London breakout = 00:00–07:00 ka box, 07:00–11:00 mein breakout. NY ORB = 12:00–14:00 ka box, 14:00–17:00 mein breakout. Asian fade = 22:00–05:00 ka box, 05:00–11:00 mein fake breakout ka ulta. (Summer/winter time ka 1 ghante ka farak ho sakta hai.)</li>
+        <li><b>Liquidity sweep + FVG:</b> price pichle din ka high/low tod ke wapas aaye, phir 6 candles mein Fair Value Gap bane = entry.</li>
+        <li><b>Ichimoku:</b> close cloud ke upar nikle aur Tenkan &gt; Kijun = Buy. <b>Heikin Ashi:</b> 3 lagatar green HA candles trend mein = Buy. <b>Keltner squeeze:</b> Bollinger, Keltner ke andar se bahar nikle = breakout ki taraf entry. <b>Volume spike:</b> 2× volume ke saath 20 candle breakout. <b>VWAP trend:</b> trend mein VWAP cross. <b>VWAP reversion:</b> VWAP se 2 ATR door jaake wapas aaye. <b>Pichle hafte ka high/low:</b> breakout.</li>
         <li><b>Filters:</b> "daily filter" = daily close SMA 50 ke same side. "ADX&gt;25" = strong trend. "London/NY time" = sirf IST ~12:30 PM se 10:30 PM ke beech entry.</li>
         <li><b>SL:</b> 1.5–3 × ATR(14). <b>Target:</b> 1R/1.5R/2R. "1R par BE" = 1R profit par SL entry pe. Trend ulta ho jaye to exit.</li>
         <li><b>Risk:</b> 1% per trade. Prop ka daily loss limit dhyan rakho, din mein 3 loss ho jayein to band.</li>
@@ -403,7 +406,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 async function q(path){for(const h of HOSTS){try{const r=await fetch(h+path);if(r.ok)return await r.json()}catch(e){}}throw new Error('net')}
 async function get(sym,iv,start){let out=[],st=start;
   while(true){const rows=await q(`/api/v3/klines?symbol=${sym}&interval=${iv}&limit=1000&startTime=${st}`);if(!rows.length)break;
-    out=out.concat(rows.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],ct:+a[6]})));st=+rows[rows.length-1][0]+1;if(rows.length<1000)break}
+    out=out.concat(rows.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+a[5],ct:+a[6]})));st=+rows[rows.length-1][0]+1;if(rows.length<1000)break}
   return out}
 function put(k,rows){const m=new Map((D[k]||[]).map(b=>[b.t,b]));rows.forEach(b=>m.set(b.t,b));D[k]=[...m.values()].sort((a,b)=>a.t-b.t)}
 const closed=a=>a.filter(x=>x.ct<Date.now());
@@ -424,6 +427,27 @@ function prep(sym,tf){const k=sym+tf,b=closed(D[sym+tf]||[]);if(EC[k]&&EC[k].n==
   const pH=[],pL=[];j=-1;for(let i=0;i<b.length;i++){while(j+1<d.length&&d[j+1].ct<=b[i].ct)j++;pH.push(j>=0?d[j].h:NaN);pL.push(j>=0?d[j].l:NaN)}
   const a0=atrA(b);return EC[k]={n:b.length,b,c,a:a0,av:sma(a0,100),x:adxA(b),r:rsiA(c),h:b.map(x=>new Date(x.ct).getUTCHours()),pH,pL,dU,dD,E:{}}}
 function E(o,n){return o.E[n]||(o.E[n]=ema(o.c,n))}
+function SIG(o,p){const key='s'+p.fam+(p.vm||'');if(o.E[key])return o.E[key];const b=o.b,n=b.length,S=new Int8Array(n),OH=b.map(x=>new Date(x.t).getUTCHours()),f=E(o,50),s2=E(o,200),a=o.a,F=p.fam;
+  if(F==='lb'||F==='or'||F==='af'){let day=null,bh,bl,done,sH,sL;const bx=F==='lb'?h=>h<7:F==='or'?h=>h===12||h===13:h=>h>=22||h<5,en=F==='lb'?h=>h>=7&&h<11:F==='or'?h=>h>=14&&h<17:h=>h>=5&&h<11;
+    for(let i=1;i<n;i++){const k=Math.floor((b[i].t+(F==='af'?72e5:0))/864e5);if(k!==day){day=k;bh=-1e18;bl=1e18;done=0;sH=0;sL=0}const h=OH[i],c=b[i].c;
+      if(bx(h)){bh=Math.max(bh,b[i].h);bl=Math.min(bl,b[i].l);continue}if(done||!en(h)||bh<0)continue;
+      if(F==='af'){if(b[i].h>bh)sH=1;if(b[i].l<bl)sL=1;if(sH&&c<bh&&c>bl){S[i]=-1;done=1}else if(sL&&c>bl&&c<bh){S[i]=1;done=1}}
+      else if(c>bh){S[i]=1;done=1}else if(c<bl){S[i]=-1;done=1}}}
+  else if(F==='sw'){let aS=-99,aB=-99;for(let i=2;i<n;i++){const x=b[i];if(x.h>o.pH[i]&&x.c<o.pH[i])aS=i;if(x.l<o.pL[i]&&x.c>o.pL[i])aB=i;
+      if(i-aS<=6&&x.h<b[i-2].l){S[i]=-1;aS=-99}else if(i-aB<=6&&x.l>b[i-2].h){S[i]=1;aB=-99}}}
+  else if(F==='wk'){let wk=null,ch=-1e18,cl=1e18,ph=NaN,pl=NaN;for(let i=1;i<n;i++){const k=Math.floor((b[i].t/864e5+3)/7);if(k!==wk){if(wk!==null){ph=ch;pl=cl}wk=k;ch=-1e18;cl=1e18}
+      if(b[i].c>ph&&b[i-1].c<=ph)S[i]=1;else if(b[i].c<pl&&b[i-1].c>=pl)S[i]=-1;ch=Math.max(ch,b[i].h);cl=Math.min(cl,b[i].l)}}
+  else if(F==='ic'){const c9=CH(o,9),c26=CH(o,26),c52=CH(o,52),tk=c9.H.map((v,i)=>(v+c9.L[i])/2),kj=c26.H.map((v,i)=>(v+c26.L[i])/2),A=tk.map((v,i)=>(v+kj[i])/2),B=c52.H.map((v,i)=>(v+c52.L[i])/2);
+    const top=i=>Math.max(A[i-26],B[i-26]),bot=i=>Math.min(A[i-26],B[i-26]);for(let i=80;i<n;i++){const c=b[i].c,pc=b[i-1].c;if(c>top(i)&&pc<=top(i-1)&&tk[i]>kj[i])S[i]=1;else if(c<bot(i)&&pc>=bot(i-1)&&tk[i]<kj[i])S[i]=-1}}
+  else if(F==='ha'){const hc=b.map(x=>(x.o+x.h+x.l+x.c)/4),ho=[b[0].o];for(let i=1;i<n;i++)ho.push((ho[i-1]+hc[i-1])/2);const u=i=>hc[i]>ho[i];
+    for(let i=4;i<n;i++){if(u(i)&&u(i-1)&&u(i-2)&&!u(i-3)&&f[i]>s2[i])S[i]=1;else if(!u(i)&&!u(i-1)&&!u(i-2)&&u(i-3)&&f[i]<s2[i])S[i]=-1}}
+  else if(F==='kc'){const bb=BB(o),m=E(o,20),q=i=>bb.U[i]<m[i]+1.5*a[i]&&bb.L[i]>m[i]-1.5*a[i];for(let i=21;i<n;i++){if(q(i-1)&&!q(i)){if(b[i].c>bb.U[i])S[i]=1;else if(b[i].c<bb.L[i])S[i]=-1}}}
+  else if(F==='vs'){const vm=sma(b.map(x=>x.v||0),20),ch=CH(o,20);for(let i=21;i<n;i++){if((b[i].v||0)>2*vm[i-1]){if(b[i].c>ch.H[i])S[i]=1;else if(b[i].c<ch.L[i])S[i]=-1}}}
+  else if(F==='vw'){let day=null,pv=0,vv=0;const W=[];for(let i=0;i<n;i++){const k=Math.floor(b[i].t/864e5);if(k!==day){day=k;pv=0;vv=0}const tp=(b[i].h+b[i].l+b[i].c)/3,v=b[i].v||1;pv+=tp*v;vv+=v;W.push(pv/vv)}
+    for(let i=201;i<n;i++){const c=b[i].c,pc=b[i-1].c;if(p.vm==='t'){if(f[i]>s2[i]&&c>W[i]&&pc<=W[i-1])S[i]=1;else if(f[i]<s2[i]&&c<W[i]&&pc>=W[i-1])S[i]=-1}
+      else{if(f[i]>s2[i]&&pc<W[i-1]-2*a[i-1]&&c>W[i]-2*a[i])S[i]=1;else if(f[i]<s2[i]&&pc>W[i-1]+2*a[i-1]&&c<W[i]+2*a[i])S[i]=-1}}}
+  return o.E[key]=S}
+const SIGF=new Set(['lb','or','af','sw','wk','ic','ha','kc','vs','vw']);
 function MACD(o){if(o.E.md)return o.E.md;const a=E(o,12),b=E(o,26),m=a.map((v,i)=>v-b[i]),sg=ema(m,9);return o.E.md={m,sg}}
 function BB(o){if(o.E.bb)return o.E.bb;const c=o.c,m=sma(c,20),U=[],L=[];for(let i=0;i<c.length;i++){if(i<19){U.push(NaN);L.push(NaN);continue}let q=0;for(let k=i-19;k<=i;k++)q+=(c[k]-m[i])**2;const sd=Math.sqrt(q/20);U.push(m[i]+2*sd);L.push(m[i]-2*sd)}return o.E.bb={U,L}}
 function ST(o,mu){const k='st'+mu;if(o.E[k])return o.E[k];const b=o.b,a=atrA(b,10),d=[];let up=0,dn=0,dir=1;
@@ -436,21 +460,22 @@ function CH(o,n){const k='c'+n;if(o.E[k])return o.E[k];const b=o.b,H=[],L=[],qh=
   return o.E[k]={H,L}}
 function run(sym,p){
   p=p||P;const o=prep(sym,p.tf),b=o.b;if(b.length<300)return [];
-  const pb=p.fam==='pb',dc=p.fam==='dc',bbF=p.fam==='bb',stF=p.fam==='st',mdF=p.fam==='md',ibF=p.fam==='ib',pdF=p.fam==='pd',ot=pb||dc||bbF||stF||mdF||ibF||pdF,MD=mdF?MACD(o):null,av=o.av,f=E(o,ot?50:p.fast),s=E(o,ot?200:p.slow),BBv=bbF?BB(o):null,SD=stF?ST(o,p.mu):null,C1=dc?CH(o,p.n):null,C2=dc?CH(o,Math.max(5,p.n>>1)):null,a=o.a,dU=o.dU,dD=o.dD,ax=o.x,r=o.r,H=o.h,lv=p.lvl||40;
+  const pb=p.fam==='pb',dc=p.fam==='dc',bbF=p.fam==='bb',stF=p.fam==='st',mdF=p.fam==='md',ibF=p.fam==='ib',pdF=p.fam==='pd',ot=p.fam!=='x',SG=SIGF.has(p.fam)?SIG(o,p):null,MD=mdF?MACD(o):null,av=o.av,f=E(o,ot?50:p.fast),s=E(o,ot?200:p.slow),BBv=bbF?BB(o):null,SD=stF?ST(o,p.mu):null,C1=dc?CH(o,p.n):null,C2=dc?CH(o,Math.max(5,p.n>>1)):null,a=o.a,dU=o.dU,dD=o.dD,ax=o.x,r=o.r,H=o.h,lv=p.lvl||40;
   const L=i=>f[i]>s[i]&&(!p.flt||dU[i]),S=i=>f[i]<s[i]&&(!p.flt||dD[i]);
   const T=[];let tr=null;
   for(let i=(ot?200:p.slow)+10;i<b.length;i++){const x=b[i];
     if(tr){const up=tr.d>0;let px=null,why='';
       if(up?x.l<=tr.sl:x.h>=tr.sl){px=up?Math.min(x.o,tr.sl):Math.max(x.o,tr.sl);why=tr.bm?'Breakeven':'SL hit'}
       else if(tr.tp&&(up?x.h>=tr.tp:x.l<=tr.tp)){px=tr.tp;why='Target hit'}
-      else if(stF?(up?SD[i]<0:SD[i]>0):dc?(up?x.c<C2.L[i]:x.c>C2.H[i]):(up?f[i]<s[i]:f[i]>s[i])){px=x.c;why='Trend exit'}
+      else if(!SG&&(stF?(up?SD[i]<0:SD[i]>0):dc?(up?x.c<C2.L[i]:x.c>C2.H[i]):(up?f[i]<s[i]:f[i]>s[i]))){px=x.c;why='Trend exit'}
       else if(p.tx&&i-tr.i>=p.tx){px=x.c;why='Time exit'}
       else{if(p.be&&!tr.bm&&(up?x.h>=tr.e+tr.risk:x.l<=tr.e-tr.risk)){tr.bm=1;tr.sl=tr.e}
         if(p.trl){const ns=up?x.c-p.trl*a[i]:x.c+p.trl*a[i];if(up?ns>tr.sl:ns<tr.sl){tr.sl=ns;tr.bm=tr.bm||(up?ns>=tr.e:ns<=tr.e)}}}
       if(px!==null){tr.x=px;tr.xt=x.ct;tr.why=why;tr.R=tr.d*(px-tr.e)/tr.risk-2*cost(sym)*tr.e/tr.risk;T.push(tr);tr=null}
       continue}
     let dir=0;
-    if(mdF){if(f[i]>s[i]&&(!p.flt||dU[i])&&MD.m[i]>MD.sg[i]&&MD.m[i-1]<=MD.sg[i-1])dir=1;else if(f[i]<s[i]&&(!p.flt||dD[i])&&MD.m[i]<MD.sg[i]&&MD.m[i-1]>=MD.sg[i-1])dir=-1}
+    if(SG){dir=SG[i];if(p.flt&&((dir>0&&!dU[i])||(dir<0&&!dD[i])))dir=0}
+    else if(mdF){if(f[i]>s[i]&&(!p.flt||dU[i])&&MD.m[i]>MD.sg[i]&&MD.m[i-1]<=MD.sg[i-1])dir=1;else if(f[i]<s[i]&&(!p.flt||dD[i])&&MD.m[i]<MD.sg[i]&&MD.m[i-1]>=MD.sg[i-1])dir=-1}
     else if(ibF){const m1=b[i-1],m2=b[i-2],ins=m1.h<m2.h&&m1.l>m2.l;if(ins&&f[i]>s[i]&&(!p.flt||dU[i])&&x.c>m1.h)dir=1;else if(ins&&f[i]<s[i]&&(!p.flt||dD[i])&&x.c<m1.l)dir=-1}
     else if(pdF){if(x.c>o.pH[i]&&b[i-1].c<=o.pH[i]&&(!p.flt||dU[i]))dir=1;else if(x.c<o.pL[i]&&b[i-1].c>=o.pL[i]&&(!p.flt||dD[i]))dir=-1}
     else if(bbF){if(f[i]>s[i]&&x.c>s[i]&&(!p.flt||dU[i])&&b[i-1].c<BBv.L[i-1]&&x.c>BBv.L[i])dir=1;else if(f[i]<s[i]&&x.c<s[i]&&(!p.flt||dD[i])&&b[i-1].c>BBv.U[i-1]&&x.c<BBv.U[i])dir=-1}
@@ -464,7 +489,8 @@ function run(sym,p){
     if(dir){const risk=p.k*a[i];tr={sym,i,d:dir,t:x.ct,e:x.c,sl:x.c-dir*risk,tp:p.tp?x.c+dir*p.tp*risk:0,risk}}}
   if(tr){tr.open=true;T.push(tr)}
   return T}
-const desc=p=>(p.fam==='md'?`MACD cross in trend (${p.tf})`:p.fam==='ib'?`Inside bar breakout (${p.tf})`:p.fam==='pd'?`Pichle din ka high/low breakout (${p.tf})`:p.fam==='bb'?`Bollinger dip in trend (${p.tf})`:p.fam==='st'?`Supertrend ${p.mu}x flip (${p.tf})`:p.fam==='dc'?`Donchian ${p.n} breakout (${p.tf})`:p.fam==='pb'?`Trend pullback RSI ${p.lvl} (${p.tf}, EMA 50/200 trend)`:`EMA ${p.fast}/${p.slow} cross (${p.tf})`)+`${p.flt?' + daily filter':''}${p.adx?' + ADX>'+p.adx:''}${p.ses?' + sirf London/NY time':''}${p.vol?' + high volatility':''}, SL ${p.k} ATR, ${p.tp?'target '+p.tp+'R':'target nahi'}${p.be?', 1R par BE':''}${p.trl?', trailing SL '+p.trl+' ATR':''}${p.tx?', '+p.tx+' candle time exit':''}`;
+const NM={lb:'London breakout',or:'NY opening range breakout',af:'Asian range fade',sw:'Liquidity sweep + FVG',wk:'Pichle hafte ka high/low breakout',ic:'Ichimoku cloud breakout',ha:'Heikin Ashi trend',kc:'Keltner squeeze breakout',vs:'Volume spike breakout'};
+const desc=p=>(NM[p.fam]?`${NM[p.fam]} (${p.tf})`:p.fam==='vw'?`VWAP ${p.vm==='t'?'trend':'reversion'} (${p.tf})`:p.fam==='md'?`MACD cross in trend (${p.tf})`:p.fam==='ib'?`Inside bar breakout (${p.tf})`:p.fam==='pd'?`Pichle din ka high/low breakout (${p.tf})`:p.fam==='bb'?`Bollinger dip in trend (${p.tf})`:p.fam==='st'?`Supertrend ${p.mu}x flip (${p.tf})`:p.fam==='dc'?`Donchian ${p.n} breakout (${p.tf})`:p.fam==='pb'?`Trend pullback RSI ${p.lvl} (${p.tf}, EMA 50/200 trend)`:`EMA ${p.fast}/${p.slow} cross (${p.tf})`)+`${p.flt?' + daily filter':''}${p.adx?' + ADX>'+p.adx:''}${p.ses?' + sirf London/NY time':''}${p.vol?' + high volatility':''}, SL ${p.k} ATR, ${p.tp?'target '+p.tp+'R':'target nahi'}${p.be?', 1R par BE':''}${p.trl?', trailing SL '+p.trl+' ATR':''}${p.tx?', '+p.tx+' candle time exit':''}`;
 function st(T){let w=0,gp=0,gl=0,cum=0,pk=0,dd=0;T.forEach(t=>{if(t.R>0){w++;gp+=t.R}else gl-=t.R;cum+=t.R;pk=Math.max(pk,cum);dd=Math.max(dd,pk-cum)});return{n:T.length,w:T.length?w/T.length*100:0,pf:gl?gp/gl:0,net:cum,dd}}
 const fp=v=>{const a=Math.abs(v);return v.toFixed(a>=1000?1:a>=10?2:4)},sg=v=>(v>=0?'+':'')+v.toFixed(1);
 const ist=t=>new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -532,19 +558,21 @@ async function findStrat(){
     for(const k of [1.5,2,3])for(const tp of [0.75,1,1.5])for(const be of [0,1])for(const flt of [0,1])for(const ses of SS)G.push({fam:'bb',tf,k,tp,be,flt,adx:0,ses});
     for(const mu of [2,3])for(const k of [1.5,2,3])for(const tp of [1,1.5,2,0])for(const flt of [0,1])for(const adx of [0,25])for(const ses of SS)G.push({fam:'st',tf,mu,k,tp,flt,adx,ses});}
 
-  const wk=Math.floor(Date.now()/6048e5),key=q=>JSON.stringify(q,['fam','tf','fast','slow','lvl','n','mu','k','tp','be','flt','adx','ses','vol','trl','tx']);
+  const wk=Math.floor(Date.now()/6048e5),key=q=>JSON.stringify(q,['fam','vm','tf','fast','slow','lvl','n','mu','k','tp','be','flt','adx','ses','vol','trl','tx']);
   {let sd=wk*7919;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},pk=a=>a[Math.floor(rnd()*a.length)];
-   for(let z=0;z<1000;z++){const tf=pk(['15m','1h','4h']),fam=pk(['x','pb','dc','bb','st','md','ib','pd']),q={fam,tf,k:pk([1,1.25,1.5,2,2.5,3]),tp:pk([0.6,0.75,1,1.25,1.5,2,2.5,3,0]),be:pk([0,0,1]),trl:pk([0,0,0,1.5,2,3]),tx:pk([0,0,0,8,16,32]),flt:pk([0,1]),adx:pk([0,0,15,20,25,30]),ses:tf==='4h'?0:pk([0,1]),vol:pk([0,0,1]),gen:1};
-     if(fam==='x'){q.fast=pk([5,8,9,10,12,15,20,25,30]);q.slow=pk([34,50,89,100,150,200])}else if(fam==='pb')q.lvl=pk([30,33,35,38,40,42,45]);else if(fam==='dc')q.n=pk([10,15,20,30,40,55,70]);else if(fam==='st')q.mu=pk([1.5,2,2.5,3,4]);
+   for(let z=0;z<1000;z++){const tf=pk(['15m','1h','4h']),fam=pk(['x','pb','dc','bb','st','md','ib','pd','lb','or','af','sw','wk','ic','ha','kc','vs','vw']),q={fam,tf,k:pk([1,1.25,1.5,2,2.5,3]),tp:pk([0.6,0.75,1,1.25,1.5,2,2.5,3,0]),be:pk([0,0,1]),trl:pk([0,0,0,1.5,2,3]),tx:pk([0,0,0,8,16,32]),flt:pk([0,1]),adx:pk([0,0,15,20,25,30]),ses:tf==='4h'?0:pk([0,1]),vol:pk([0,0,1]),gen:1};
+     if(fam==='x'){q.fast=pk([5,8,9,10,12,15,20,25,30]);q.slow=pk([34,50,89,100,150,200])}else if(fam==='pb')q.lvl=pk([30,33,35,38,40,42,45]);else if(fam==='dc')q.n=pk([10,15,20,30,40,55,70]);else if(fam==='st')q.mu=pk([1.5,2,2.5,3,4]);else if(fam==='vw')q.vm=pk(['t','r']);
+     if(['lb','or','af'].includes(fam)&&tf==='4h')q.tf='1h';if(SIGF.has(fam)){q.ses=0;if(!q.tp&&!q.tx)q.tp=1.5}
      if(!q.tp&&!q.trl&&!q.tx&&fam!=='x'&&fam!=='st'&&fam!=='dc')q.tp=1.5;G.push(q)}}
   let HOF=[];try{HOF=JSON.parse(localStorage.getItem('nst-hof')||'[]')}catch(e){}
   {const have=new Set(G.map(key));HOF.forEach(h=>{if(!have.has(key(h))){h.hof=1;G.push(h)}else G.find(g=>key(g)===key(h)).hof=1})}
+  for(const tf of ['15m','1h','4h'])for(const fam of ['lb','or','af','sw','wk','ic','ha','kc','vs','vw','vw2'])for(const k of [1.5,2,3])for(const tp of [1,1.5,2])for(const flt of [0,1]){const ses=['lb','or','af'].includes(fam);if(ses&&tf==='4h')continue;const q={fam:fam==='vw2'?'vw':fam,tf,k,tp,flt,adx:0,ses:0,tx:tf==='15m'?32:tf==='1h'?8:0};if(fam.startsWith('vw'))q.vm=fam==='vw2'?'r':'t';G.push(q)}
   const res=[];
   for(let g=0;g<G.length;g++){const p=G[g],r={p,tr:[],te:[]},A=[];
     for(const q of PAIRS){const b=closed(D[q[0]+p.tf]),sp=b[0].t+(b[b.length-1].t-b[0].t)*.7,T=run(q[0],p).filter(t=>!t.open);A.push(...T);r.tr.push(st(T.filter(t=>t.t<sp)));r.te.push(st(T.filter(t=>t.t>=sp)))}
     A.sort((a,b)=>a.xt-b.xt);r.A=A;r.S=st(A);const b0=closed(D['BTCUSDT'+p.tf]),t0=b0[0].t,t1=b0[b0.length-1].t,w3=(t1-t0)/3;r.pm=A.length/((t1-t0)/2.63e9);
     r.p3=[0,1,2].map(z=>st(A.filter(t=>t.t>=t0+z*w3&&t.t<t0+(z+1)*w3)).net);
-    res.push(r);if(g%10===0){$('fMsg').textContent=`Test ho raha hai: ${g+1}/${G.length} strategies… (screen on rakho, 6-12 min)`;await new Promise(z=>setTimeout(z,0))}}
+    res.push(r);if(g%10===0){$('fMsg').textContent=`Test ho raha hai: ${g+1}/${G.length} strategies… (screen on rakho, 8-15 min)`;await new Promise(z=>setTimeout(z,0))}}
   const P3=r=>r.p3.every(v=>v>0);
   let lvlW=55,ok=res.filter(r=>r.S.n>=300&&r.S.w>=lvlW&&r.S.pf>=1.2&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0)&&P3(r));
   let relaxed=false;if(!ok.length){relaxed=true;lvlW=50;ok=res.filter(r=>r.S.n>=150&&r.S.w>=lvlW&&r.S.pf>=1.1&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0)&&P3(r))}
@@ -573,7 +601,7 @@ async function boot(){
   let cm0='';try{cm0=localStorage.getItem('nst-costrun')}catch(e){}
   if(Date.now()-last>7*864e5||cm0!==CM){$('fMsg').textContent='Hafte ki automatic strategy search chal rahi hai…';findStrat()}else $('fMsg').textContent='Last search: '+new Date(last).toLocaleDateString('en-IN')+'. Agli automatic search 7 din baad.';
   setInterval(async()=>{await prices();
-    await Promise.all(PAIRS.flatMap(p=>['15m','1h','4h','1d'].map(iv=>q(`/api/v3/klines?symbol=${p[0]}&interval=${iv}&limit=5`).then(r=>put(p[0]+iv,r.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],ct:+a[6]})))).catch(()=>{}))));
+    await Promise.all(PAIRS.flatMap(p=>['15m','1h','4h','1d'].map(iv=>q(`/api/v3/klines?symbol=${p[0]}&interval=${iv}&limit=5`).then(r=>put(p[0]+iv,r.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+a[5],ct:+a[6]})))).catch(()=>{}))));
     render();stamp()},60000);
 }
 $('notif').addEventListener('click',async e=>{
