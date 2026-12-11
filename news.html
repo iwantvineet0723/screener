@@ -74,7 +74,7 @@ nav.jump a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;paddin
   </div>
 </header>
 <nav class="jump">
-  <a href="#signals">Signals</a><a href="#news">News</a><a href="#calendar">Calendar</a><a href="#movers">Crypto heatmap</a><a href="./">Screener</a>
+  <a href="#engine">Signal engine</a><a href="#signals">Ratings</a><a href="#news">News</a><a href="#calendar">Calendar</a><a href="#movers">Crypto heatmap</a><a href="./">Screener</a>
 </nav>
 
 <style>
@@ -85,6 +85,77 @@ nav.jump a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;paddin
 .sig .tradingview-widget-container{height:430px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 </style>
+<style>
+.eng-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin-top:14px}
+.kpi{padding:12px 14px}
+.kpi span{display:block;color:var(--mut);font-size:13px}
+.kpi b{font:500 24px "IBM Plex Mono",monospace}
+.dist{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:14px 0 6px;background:#132022}
+.dist i{display:block;height:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ctl select{min-height:42px;font-size:16px;background:#0c1517;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+#eq{width:100%;height:150px;display:block}
+.live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;margin-top:10px}
+.tk{padding:12px 14px}
+.tk .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.side{font:700 13px "Space Grotesk",sans-serif;padding:3px 10px;border-radius:12px}
+.B{background:rgba(34,240,214,.15);color:var(--sky)}.S{background:rgba(255,77,94,.15);color:var(--pink)}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;font-family:"IBM Plex Mono",monospace;font-size:13px}
+.lv span{display:block;color:var(--mut);font-family:"Hanken Grotesk",sans-serif;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{white-space:nowrap;text-align:left;padding:8px 6px;border-bottom:1px solid rgba(34,240,214,.10)}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td.n{font-family:"IBM Plex Mono",monospace}
+.W{color:var(--sky)}.L{color:var(--pink)}.E{color:var(--amb)}.R{color:#9fb4ff}
+#engMsg{margin-top:10px}
+details{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+details li{margin:4px 0}
+</style>
+<section class="band" id="engine">
+  <div class="wrap">
+    <h2>Signal engine</h2>
+    <p class="lead" style="margin:0">Trend pullback strategy, 5-min chart, 12 pairs. Har signal ke saath entry, SL aur target. 1R profit par SL breakeven pe shift.</p>
+    <div class="ctl">
+      <label for="rr" class="mut sm">Target</label>
+      <select id="rr"><option value="1">1:1</option><option value="1.5" selected>1:1.5</option><option value="2">1:2</option></select>
+      <label for="pf" class="mut sm">Pair</label>
+      <select id="pf"><option value="">Sab pairs</option></select>
+      <button class="pill" id="notif" aria-pressed="false">Naye signal par alert</button>
+    </div>
+    <div id="engMsg" class="mut sm">Binance se data load ho raha hai…</div>
+
+    <h3 style="margin-top:22px;font:600 18px 'Space Grotesk',sans-serif">Abhi chal rahe trades</h3>
+    <div class="live-grid" id="open"></div>
+
+    <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Pichle 30 din ka asli result</h3>
+    <div class="eng-top" id="kpis"></div>
+    <div class="dist" id="dist"></div>
+    <div class="sm mut" id="distTxt"></div>
+    <div class="panel" style="margin-top:12px;padding:10px"><div class="sm mut">Equity curve (R mein, sab pairs mila ke)</div><svg id="eq" role="img" aria-label="Equity curve"></svg></div>
+
+    <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Latest signals</h3>
+    <div class="scroll panel" style="margin-top:10px"><table><thead><tr><th>Time (IST)</th><th>Pair</th><th>Side</th><th>Entry</th><th>SL</th><th>TP</th><th>Result</th></tr></thead><tbody id="recent"></tbody></table></div>
+
+    <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Pair-wise result</h3>
+    <div class="scroll panel" style="margin-top:10px"><table><thead><tr><th>Pair</th><th>Trades</th><th>Win%</th><th>BE%</th><th>Loss%</th><th>Net R</th></tr></thead><tbody id="pairs"></tbody></table></div>
+
+    <details>
+      <summary>Strategy ke rules (simple)</summary>
+      <ul>
+        <li><b>Trend:</b> Buy sirf jab EMA 20 &gt; EMA 50 aur price EMA 50 ke upar. Sell ulta.</li>
+        <li><b>Pullback:</b> pichli 3 candles mein se kisi ne EMA 20 ko touch kiya ho.</li>
+        <li><b>Entry:</b> green candle EMA 20 ke upar close ho aur RSI 50–70 ke beech (Sell mein red candle, RSI 30–50).</li>
+        <li><b>SL:</b> pichli 5 candles ka low (Sell mein high). Risk 0.5–2.5 ATR ke bahar ho to trade skip.</li>
+        <li><b>Target:</b> chuna hua RR (default 1.5R). 1R profit aate hi SL entry pe (BE).</li>
+        <li><b>Time exit:</b> 3 ghante mein na SL na TP, to market pe band.</li>
+        <li>Ek pair par ek time pe ek hi trade. Ek candle mein SL aur TP dono touch hon to loss maana gaya.</li>
+      </ul>
+      <p class="sm mut">Fees/spread shaamil nahi hain (Binance ~0.1% per side). Pichla result aage ki guarantee nahi hai. Ye financial advice nahi hai.</p>
+    </details>
+  </div>
+</section>
+
 <section class="band" id="signals">
   <div class="wrap">
     <div class="row">
@@ -262,5 +333,109 @@ function tick(){clk.innerHTML=Z.map(z=>`<span>${z[0]} <b>${new Date().toLocaleTi
 tick();setInterval(tick,15000);
 }
 </script>
+<script>
+{
+const PAIRS=[['PAXGUSDT','Gold (PAXG)'],['BTCUSDT','BTC'],['ETHUSDT','ETH'],['BNBUSDT','BNB'],['SOLUSDT','SOL'],['XRPUSDT','XRP'],['DOGEUSDT','DOGE'],['ADAUSDT','ADA'],['AVAXUSDT','AVAX'],['LINKUSDT','LINK'],['LTCUSDT','LTC'],['TRXUSDT','TRX']];
+const HOSTS=['https://data-api.binance.vision','https://api.binance.com'];
+const DAYS=30,BAR=300000;
+const data={};let sel='',rr=1.5,host=0,seen=new Set(),firstRun=true,notifOn=false;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function kl(sym,end,limit){
+  for(let k=0;k<HOSTS.length;k++){const h=HOSTS[(host+k)%HOSTS.length];
+    try{const u=`${h}/api/v3/klines?symbol=${sym}&interval=5m&limit=${limit}`+(end?`&endTime=${end}`:'');
+      const r=await fetch(u);if(!r.ok)throw 0;host=(host+k)%HOSTS.length;
+      return (await r.json()).map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],ct:+a[6]}))}catch(e){}}
+  throw new Error('net');
+}
+function merge(sym,rows){const m=new Map((data[sym]||[]).map(b=>[b.t,b]));rows.forEach(b=>m.set(b.t,b));
+  data[sym]=[...m.values()].sort((a,b)=>a.t-b.t).filter(b=>b.ct<Date.now()&&b.t>Date.now()-(DAYS+1)*864e5)}
+async function loadHist(sym){let end=0,all=[];const need=DAYS*288+250;
+  while(all.length<need){const rows=await kl(sym,end,1000);if(!rows.length)break;all=rows.concat(all);end=rows[0].t-1;if(rows.length<1000)break}
+  merge(sym,all)}
+function ema(a,n){const k=2/(n+1),o=[];let e=a[0];for(let i=0;i<a.length;i++){e=i?a[i]*k+e*(1-k):a[i];o.push(e)}return o}
+function rsi(c,n=14){const o=Array(c.length).fill(50);let g=0,l=0;
+  for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],up=Math.max(d,0),dn=Math.max(-d,0);
+    if(i<=n){g+=up/n;l+=dn/n}else{g=(g*(n-1)+up)/n;l=(l*(n-1)+dn)/n}
+    if(i>=n)o[i]=l===0?100:100-100/(1+g/l)}return o}
+function atr(b,n=14){const o=[];let a=0;for(let i=0;i<b.length;i++){const tr=i?Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c)):b[i].h-b[i].l;
+  a=i<n?(a*i+tr)/(i+1):(a*(n-1)+tr)/n;o.push(a)}return o}
+function run(sym){
+  const b=data[sym]||[];if(b.length<300)return [];
+  const c=b.map(x=>x.c),e20=ema(c,20),e50=ema(c,50),r=rsi(c),at=atr(b),T=[];let tr=null;
+  const start=b.length-DAYS*288;
+  for(let i=Math.max(60,start);i<b.length;i++){
+    const x=b[i];
+    if(tr){
+      const L=tr.side==='BUY';let done=null,px=0;
+      if(L?x.l<=tr.sl:x.h>=tr.sl){done=tr.be?'BE':'LOSS';px=tr.sl}
+      else if(L?x.h>=tr.tp:x.l<=tr.tp){done='WIN';px=tr.tp}
+      else{if(!tr.be&&(L?x.h>=tr.e+tr.risk:x.l<=tr.e-tr.risk)){tr.be=true;tr.sl=tr.e}
+        if(i-tr.i>=36){px=x.c;const R=(L?px-tr.e:tr.e-px)/tr.risk;done=R>0.05?'TIME+':R<-0.05?'TIME-':'BE'}}
+      if(done){tr.res=done;tr.x=px;tr.xt=x.ct;tr.R=done==='WIN'?rr:done==='LOSS'?-1:done==='BE'?0:(L?px-tr.e:tr.e-px)/tr.risk;T.push(tr);tr=null}
+      continue}
+    const up=e20[i]>e50[i]&&x.c>e50[i],dn=e20[i]<e50[i]&&x.c<e50[i];
+    const tB=[1,2,3].some(k=>b[i-k].l<=e20[i-k]),tS=[1,2,3].some(k=>b[i-k].h>=e20[i-k]);
+    let side=null;
+    if(up&&tB&&x.c>x.o&&x.c>e20[i]&&r[i]>50&&r[i]<70)side='BUY';
+    else if(dn&&tS&&x.c<x.o&&x.c<e20[i]&&r[i]<50&&r[i]>30)side='SELL';
+    if(!side)continue;
+    const w=b.slice(i-4,i+1),sl=side==='BUY'?Math.min(...w.map(y=>y.l)):Math.max(...w.map(y=>y.h));
+    const risk=Math.abs(x.c-sl);if(risk<0.5*at[i]||risk>2.5*at[i])continue;
+    tr={sym,side,i,t:x.ct,e:x.c,sl,sl0:sl,risk,tp:side==='BUY'?x.c+rr*risk:x.c-rr*risk,be:false};
+  }
+  if(tr){tr.res='OPEN';T.push(tr)}
+  return T}
+function fp(v){const a=Math.abs(v);return v.toFixed(a>=1000?2:a>=10?3:a>=1?4:6)}
+function ist(t){return new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})}
+const name=s=>(PAIRS.find(p=>p[0]===s)||[s,s])[1];
+const lab={WIN:['Target hit','W'],LOSS:['SL hit','L'],BE:['Breakeven','E'],'TIME+':['Time exit +','R'],'TIME-':['Time exit −','R'],OPEN:['Running','R']};
+function render(){
+  const all=PAIRS.filter(p=>!sel||p[0]===sel).flatMap(p=>run(p[0]));
+  const open=all.filter(t=>t.res==='OPEN'),done=all.filter(t=>t.res!=='OPEN').sort((a,b)=>a.t-b.t);
+  const n=done.length,cnt=k=>done.filter(t=>k.includes(t.res)).length;
+  const w=cnt(['WIN','TIME+']),be=cnt(['BE']),l=cnt(['LOSS','TIME-']),net=done.reduce((s,t)=>s+t.R,0);
+  const pc=v=>n?Math.round(v/n*100):0;
+  $('kpis').innerHTML=[['Trades',n],['Per din',n?(n/DAYS).toFixed(1):0],['Win',pc(w)+'%'],['Breakeven',pc(be)+'%'],['Loss',pc(l)+'%'],['Net R',(net>=0?'+':'')+net.toFixed(1)]]
+    .map(k=>`<div class="panel kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+  $('dist').innerHTML=`<i style="width:${pc(w)}%;background:var(--sky)"></i><i style="width:${pc(be)}%;background:var(--amb)"></i><i style="width:${pc(l)}%;background:var(--pink)"></i>`;
+  $('distTxt').textContent=`Har 10 trades mein ~${(w/n*10||0).toFixed(1)} win, ~${(be/n*10||0).toFixed(1)} BE, ~${(l/n*10||0).toFixed(1)} loss · Avg ${(n?net/n:0).toFixed(2)}R per trade`;
+  const svg=$('eq'),W=svg.clientWidth||600,H=150;let s=0;const pts=[0,...done.map(t=>s+=t.R)];
+  const mn=Math.min(0,...pts),mx=Math.max(1,...pts),X=i=>i/(pts.length-1||1)*W,Y=v=>H-8-(v-mn)/(mx-mn)*(H-16);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.15)" stroke-dasharray="4 4"/><polyline fill="none" stroke="${s>=0?'#22f0d6':'#ff4d5e'}" stroke-width="2" points="${pts.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
+  $('open').innerHTML=open.length?open.sort((a,b)=>b.t-a.t).map(t=>`<div class="panel tk"><div class="h"><b>${esc(name(t.sym))}</b><span class="side ${t.side[0]}">${t.side}</span></div>
+    <div class="sm mut">${ist(t.t)} IST${t.be?' · SL breakeven pe':''}</div>
+    <div class="lv"><div><span>Entry</span>${fp(t.e)}</div><div><span>SL</span>${fp(t.sl)}</div><div><span>Target</span>${fp(t.tp)}</div></div></div>`).join('')
+    :'<div class="mut sm">Abhi koi trade open nahi. Naya signal aate hi yahan dikhega (page har minute update hota hai).</div>';
+  $('recent').innerHTML=all.slice().sort((a,b)=>b.t-a.t).slice(0,25).map(t=>`<tr><td>${ist(t.t)}</td><td>${esc(name(t.sym))}</td><td><span class="side ${t.side[0]}">${t.side}</span></td><td class="n">${fp(t.e)}</td><td class="n">${fp(t.sl0)}</td><td class="n">${fp(t.tp)}</td><td class="${lab[t.res][1]}">${lab[t.res][0]}${t.res==='OPEN'?'':' ('+(t.R>=0?'+':'')+t.R.toFixed(1)+'R)'}</td></tr>`).join('');
+  $('pairs').innerHTML=PAIRS.filter(p=>!sel||p[0]===sel).map(p=>{const d=done.filter(t=>t.sym===p[0]),m=d.length||1,f=k=>Math.round(d.filter(t=>k.includes(t.res)).length/m*100),r=d.reduce((s,t)=>s+t.R,0);
+    return `<tr><td>${esc(p[1])}</td><td class="n">${d.length}</td><td class="n W">${f(['WIN','TIME+'])}%</td><td class="n E">${f(['BE'])}%</td><td class="n L">${f(['LOSS','TIME-'])}%</td><td class="n ${r>=0?'W':'L'}">${(r>=0?'+':'')+r.toFixed(1)}</td></tr>`}).join('');
+  open.forEach(t=>{const k=t.sym+t.t;if(!seen.has(k)){seen.add(k);if(!firstRun)alertNew(t)}});firstRun=false;
+}
+function alertNew(t){if(!notifOn)return;try{new Notification(`${t.side} ${name(t.sym)}`,{body:`Entry ${fp(t.e)}  SL ${fp(t.sl)}  TP ${fp(t.tp)}`,icon:'icon-192.png'})}catch(e){}}
+async function boot(){
+  let ok=0;
+  for(let i=0;i<PAIRS.length;i+=3){
+    await Promise.all(PAIRS.slice(i,i+3).map(p=>loadHist(p[0]).then(()=>ok++).catch(()=>{})));
+    $('engMsg').textContent=`Data load: ${ok}/${PAIRS.length} pairs…`;}
+  if(!ok){$('engMsg').innerHTML='Binance data load nahi hua. Internet check karo ya thodi der baad refresh karo.';return}
+  render();tickMsg();setInterval(live,60000);
+}
+async function live(){await Promise.all(PAIRS.map(p=>kl(p[0],0,30).then(r=>merge(p[0],r)).catch(()=>{})));render();tickMsg()}
+function tickMsg(){$('engMsg').textContent='Live · last update '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST · har 1 minute auto-update'}
+$('rr').value=String(rr);
+$('pf').innerHTML+=PAIRS.map(p=>`<option value="${p[0]}">${esc(p[1])}</option>`).join('');
+$('pf').addEventListener('change',e=>{sel=e.target.value;render()});
+$('rr').addEventListener('change',e=>{rr=+e.target.value;render()});
+$('notif').addEventListener('click',async e=>{
+  if(!('Notification' in window)){e.target.textContent='Is browser mein alert nahi chalega';return}
+  if(!notifOn){const p=await Notification.requestPermission();notifOn=p==='granted'}else notifOn=false;
+  e.target.setAttribute('aria-pressed',notifOn);e.target.textContent=notifOn?'Alert ON':'Naye signal par alert'});
+new ResizeObserver(()=>{if(Object.keys(data).length)render()}).observe($('eq'));
+boot();
+}
+</script>
+
 </body>
 </html>
