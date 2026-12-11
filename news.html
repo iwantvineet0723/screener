@@ -111,7 +111,7 @@ nav.jump a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;paddin
   </div>
 </header>
 <nav class="jump">
-  <a href="#engine">Signal engine</a><a href="#signals">Ratings</a><a href="#news">News</a><a href="#calendar">Calendar</a><a href="#movers">Crypto heatmap</a><a href="./">Screener</a>
+  <a href="#bias">Bias</a><a href="#engine">Signal engine</a><a href="#signals">Ratings</a><a href="#news">News</a><a href="#calendar">Calendar</a><a href="#movers">Crypto heatmap</a><a href="./">Screener</a>
 </nav>
 
 <style>
@@ -149,6 +149,65 @@ details{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:
 summary{cursor:pointer;font-weight:600;min-height:32px}
 details li{margin:4px 0}
 </style>
+<style>
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:12px}
+.bcard{padding:16px}
+.bcard .vd{font:700 26px "Space Grotesk",sans-serif;margin:6px 0 2px}
+.meter{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#ff4d5e,#3a2a30 45%,#2a3436 50%,#123b36 55%,#22f0d6);margin:12px 0 6px}
+.meter i{position:absolute;top:-5px;width:4px;height:22px;border-radius:2px;background:#fff;box-shadow:0 0 10px #fff;transform:translateX(-2px)}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;font-size:13px}
+.mini span{display:block;color:var(--mut);font-size:12px}
+.mini b{font-family:"IBM Plex Mono",monospace}
+.why{margin:10px 0 0;padding-left:18px;font-size:14px;color:var(--ink)}
+.why li{margin:3px 0}
+.hl{padding:14px 16px;font-size:16px}
+.age{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.rot{display:grid;gap:6px;margin-top:10px}
+.rot .r{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.rot .bar{position:relative;height:14px;background:#0c1517;border-radius:7px}
+.rot .bar i{position:absolute;top:0;bottom:0;border-radius:7px}
+.cal2 .dh{margin:14px 0 6px;font:600 14px "Space Grotesk",sans-serif;color:var(--sky)}
+.cal2 .er{padding:10px 12px;border:1px solid rgba(34,240,214,.15);border-radius:10px;margin:6px 0;background:rgba(6,14,16,.7)}
+.cal2 .er .top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut)}
+.cal2 .er .nm{font-weight:600;margin:3px 0}
+.cal2 .er .cs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-family:"IBM Plex Mono",monospace;font-size:13px;margin-top:4px}
+.cal2 .er .cs small{display:block;color:var(--mut);font-family:"Hanken Grotesk",sans-serif}
+.hit{color:var(--sky);font-weight:700}.miss{color:var(--pink);font-weight:700}
+.tg{display:inline-block;font-size:12px;padding:1px 7px;border-radius:8px;background:rgba(34,240,214,.1);margin:4px 4px 0 0}
+.scn{padding:12px 14px;margin-top:10px}
+.scn .o{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid rgba(34,240,214,.1);font-size:14px}
+.setup{padding:12px 14px;margin-top:10px}
+.lv2{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px dashed rgba(34,240,214,.1)}
+</style>
+<section class="band" id="bias">
+  <div class="wrap">
+    <h2>Market bias &amp; news flow</h2>
+    <p class="lead" style="margin:0">Live technical (har minute) + daily macro/news snapshot (Money Flow Screener wala) = Overall bias. News aane par calendar ka actual number aur scenario batata hai ki Gold, Silver, BTC kis taraf ja sakte hain.</p>
+    <div class="panel hl" style="margin-top:12px"><span class="sm mut">Aaj ki headline <span class="age" id="bAge"></span></span><div id="bHead" style="margin-top:6px">Load ho raha hai…</div><div class="sm" id="bNext" style="margin-top:8px;color:var(--amb)"></div></div>
+    <div class="bgrid" id="bCards"></div>
+    <p class="sm mut" id="bNote"></p>
+
+    <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Money flow (kahan paisa aa raha / ja raha)</h3>
+    <div class="panel" style="padding:12px 14px"><div class="rot" id="bRot"></div></div>
+
+    <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">News calendar · actual vs forecast</h3>
+    <p class="sm mut" style="margin:4px 0 0">Actual <span class="hit">cyan</span> = USD ke liye kharab surprise (Gold/Silver/BTC ke liye achha), <span class="miss">red</span> = USD ke liye achha surprise (Gold/BTC ke liye bura). Sab times IST.</p>
+    <div class="pills" id="bImp" style="margin-top:8px"></div>
+    <div class="cal2" id="bCal"></div>
+
+    <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Agle bade events: kya hua to kya hoga</h3>
+    <div id="bScn"></div>
+
+    <h3 style="margin-top:26px;font:600 18px 'Space Grotesk',sans-serif">Trade setups &amp; key levels (snapshot)</h3>
+    <div class="pills" id="bAs" style="margin-top:8px"></div>
+    <div class="bgrid" id="bSet"></div>
+
+    <details style="margin-top:14px" class="panel"><summary style="cursor:pointer;color:var(--sky);padding:10px 14px">Hard data (rates, DXY, ETF flows)</summary><div id="bHard" style="padding:0 14px 12px"></div></details>
+    <details style="margin-top:10px" class="panel"><summary style="cursor:pointer;color:var(--sky);padding:10px 14px">22 macro factors (detail)</summary><div id="bFac" style="padding:0 14px 12px"></div></details>
+    <details style="margin-top:10px" class="panel"><summary style="cursor:pointer;color:var(--sky);padding:10px 14px">2026 ki kahani</summary><div id="bStory" style="padding:0 14px 12px"></div></details>
+  </div>
+</section>
+
 <section class="band" id="engine">
   <div class="wrap">
     <h2>Signal engine</h2>
@@ -589,5 +648,64 @@ boot();
 
 
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K=['XAU','XAG','BTC'],BIN={XAU:'PAXGUSDT',BTC:'BTCUSDT'},HOSTS=['https://data-api.binance.vision','https://api.binance.com'];
+let D=null,HEAD='',TS={},PX={},imp='r',asSel='XAU';
+const col=v=>v>=25?'var(--sky)':v<=-25?'var(--pink)':'var(--amb)';
+const verdict=v=>v>=60?'STRONG BULLISH':v>=25?'BULLISH':v<=-60?'STRONG BEARISH':v<=-25?'BEARISH':'NEUTRAL';
+async function q(p){for(const h of HOSTS){try{const r=await fetch(h+p);if(r.ok)return await r.json()}catch(e){}}throw 0}
+const ema=(a,n)=>{const k=2/(n+1),o=[];let e=a[0];a.forEach((v,i)=>{e=i?v*k+e*(1-k):v;o.push(e)});return o};
+const sma=(a,n)=>a.map((v,i)=>i<n-1?NaN:a.slice(i-n+1,i+1).reduce((x,y)=>x+y,0)/n);
+function rsi(c,n=14){let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=Math.max(d,0),w=Math.max(-d,0);if(i<=n){g+=u/n;l+=w/n}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n}}return l?100-100/(1+g/l):100}
+async function tech(k){const s=BIN[k];if(!s)return null;
+  const [h4,d1]=await Promise.all([q(`/api/v3/klines?symbol=${s}&interval=4h&limit=300`),q(`/api/v3/klines?symbol=${s}&interval=1d&limit=120`)]);
+  const c=h4.map(a=>+a[4]),dc=d1.map(a=>+a[4]),e20=ema(c,20),e50=ema(c,50),e200=ema(c,200),m=sma(dc,50),n=c.length-1,dn=dc.length-1,mf=ema(c,12),ms=ema(c,26),mac=mf.map((v,i)=>v-ms[i]),sig=ema(mac,9),r=rsi(c);
+  const R=[['Price 4h EMA 20 ke upar',c[n]>e20[n]],['4h EMA 20 > EMA 50',e20[n]>e50[n]],['Price 4h EMA 200 ke upar',c[n]>e200[n]],['Daily close SMA 50 ke upar',dc[dn]>m[dn]],['Daily SMA 50 upar ja raha',m[dn]>m[dn-5]],['RSI '+Math.round(r),r>55?true:r<45?false:null],['MACD positive',mac[n]>sig[n]],['Aaj kal se upar',dc[dn]>dc[dn-1]]];
+  let sc=0;R.forEach(x=>{if(x[1]===true)sc++;else if(x[1]===false)sc--});PX[k]=c[n];return {s:Math.round(sc/R.length*100),R}}
+function fw(){const m=/(\d{1,2}) (\w{3}) (\d{4}),? (\d{1,2}):(\d{2})/.exec(D.stamp),MON={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};const t=m?Date.UTC(+m[3],MON[m[2]],+m[1],+m[4],+m[5])-330*6e4:Date.now(),a=(Date.now()-t)/864e5;return {a,w:a<=3?1:a<=7?.5:0}}
+function fs(vals){const o={};K.forEach((k,j)=>{const w=D.assets[k].w;let s=0,m=0;vals.forEach((r,i)=>{s+=r[j]*w[i];m+=3*w[i]});o[k]=Math.round(s/m*100)});return o}
+const base=()=>D.factors.map(f=>f[3].slice());
+function cards(){const F=fs(base()),{a,w}=fw();
+  $('bCards').innerHTML=K.map(k=>{const T=TS[k],mac=F[k],tc=T?T.s:null,ov=tc===null?mac*(w?1:0):Math.round((tc*.5+mac*.5*w)/(.5+.5*w)),pos=(ov+100)/2;
+    const top=D.factors.map((f,i)=>({n:f[1],v:f[3][K.indexOf(k)]*D.assets[k].w[i]})).filter(x=>Math.sign(x.v)===Math.sign(ov||1)&&x.v).sort((x,y)=>Math.abs(y.v)-Math.abs(x.v)).slice(0,3);
+    return `<div class="panel bcard"><div class="row"><b style="font:600 18px 'Space Grotesk',sans-serif">${esc(D.assets[k].name)}</b><span class="sm mut">${PX[k]?'Live '+PX[k].toLocaleString('en-US',{maximumFractionDigits:2}):esc(D.assets[k].px)}</span></div>
+    <div class="vd" style="color:${col(ov)};text-shadow:0 0 16px ${col(ov)}">${verdict(ov)}</div><div class="sm mut">Overall bias ${ov>0?'+':''}${ov} / 100 · ${ov>=25?'flow upar ki taraf':ov<=-25?'flow neeche ki taraf':'abhi saaf direction nahi'}</div>
+    <div class="meter"><i style="left:${pos}%"></i></div>
+    <div class="mini"><div><span>Technical (live)</span><b style="color:${tc===null?'var(--mut)':col(tc)}">${tc===null?'n/a':(tc>0?'+':'')+tc}</b></div><div><span>Macro / news</span><b style="color:${col(mac)}">${mac>0?'+':''}${mac}</b></div><div><span>Macro asar</span><b>${Math.round(w*100)}%</b></div></div>
+    ${top.length?`<ul class="why">${top.map(x=>`<li>${esc(x.n)}</li>`).join('')}</ul>`:''}</div>`}).join('');
+  $('bNote').textContent=(a>7?'⚠ Macro/news snapshot ek hafte se purana hai, isliye bias sirf live technical se ban raha hai. ':a>3?'Macro snapshot kuch din purana hai, uska asar aadha kiya gaya hai. ':'')+'Silver ka live technical yahan nahi hai (sirf macro). Bias direction ka idea hai, guarantee nahi. Badi news ke 15–30 min baad hi trade lo.'}
+function head(){const {a}=fw(),d=Math.floor(a),b=$('bAge');b.textContent=d<1?'aaj ka':d+' din purana';b.style.background=a<2?'rgba(34,240,214,.2)':a<7?'rgba(255,195,90,.25)':'rgba(255,77,94,.25)';
+  $('bHead').textContent=HEAD||D.stamp;
+  const tick=()=>{const ms=D.next.t-Date.now();$('bNext').textContent=ms>0?`Agla bada event: ${D.next.name} · ${Math.floor(ms/36e5)}h ${Math.floor(ms%36e5/6e4)}m baaki`:`Last event: ${D.next.name}`};tick();setInterval(tick,30000)}
+function rot(){$('bRot').innerHTML=(D.rot||[]).map(r=>{const v=r[1],w=Math.abs(v)/2;return `<div class="r"><span>${esc(r[0])}</span><div><div class="bar"><i style="${v>=0?'left:50%':'right:50%'};width:${w}%;background:${v>=0?'var(--sky)':'var(--pink)'};box-shadow:0 0 8px ${v>=0?'var(--sky)':'var(--pink)'}"></i></div><div class="sm mut" style="margin-top:2px">${v>0?'+':''}${v} · ${esc(r[2])}</div></div></div>`}).join('')}
+function cal(){const IMP=[['ro','Red + orange'],['r','Sirf red'],['all','Sab']];
+  $('bImp').innerHTML=IMP.map(x=>`<button class="pill" data-i="${x[0]}" aria-pressed="${imp===x[0]}">${x[1]}</button>`).join('');
+  const fold={r:'🔴',o:'🟠',y:'🟡'};let g='',h='';
+  D.cal.filter(e=>imp==='all'||(imp==='r'?e[3]==='r':e[3]!=='y')).forEach(e=>{if(e[0]!==g){g=e[0];h+=`<div class="dh">${esc(g)}</div>`}
+    const act=e[5]?`<span class="${e[8]>0?'hit':e[8]<0?'miss':''}">${esc(e[5])}</span>`:'<span class="mut">—</span>';
+    h+=`<div class="er"><div class="top"><span>${esc(e[1])} · ${fold[e[3]]||''} ${esc(e[2])}</span><span>${e[8]>0?'USD −':e[8]<0?'USD +':''}</span></div><div class="nm">${esc(e[4])}</div><div class="cs"><div><small>Actual</small>${act}</div><div><small>Forecast</small>${esc(e[6])}</div><div><small>Previous</small>${esc(e[7])}</div></div><div class="sm mut" style="margin-top:4px">${esc(e[9])}</div>${e[10]&&e[10]!=='—'?String(e[10]).split(' ').map(t=>`<span class="tg">${esc(t)}</span>`).join(''):''}</div>`});
+  $('bCal').innerHTML=h||'<p class="mut">Koi event nahi.</p>'}
+function scn(){const B=fs(base());$('bScn').innerHTML=(D.scen||[]).map(sc=>`<div class="panel scn"><b>${esc(sc.t)}</b>${sc.o.map(o=>{const v=base();Object.entries(o[2]).forEach(([i,arr])=>{arr.forEach((d,j)=>{v[+i][j]=d})});const S=fs(v);
+  return `<div class="o"><span>${esc(o[1])}</span><span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap">${K.map(k=>{const d=S[k]-B[k];return `<span style="color:${d>0?'var(--sky)':d<0?'var(--pink)':'var(--mut)'}">${k} ${d>0?'▲':d<0?'▼':'•'}</span>`}).join(' ')}</span></div>`}).join('')}</div>`).join('')}
+function setups(){const AS=K.filter(k=>D.setups&&D.setups[k]);$('bAs').innerHTML=AS.map(k=>`<button class="pill" data-a="${k}" aria-pressed="${asSel===k}">${esc(D.assets[k].name)}</button>`).join('');
+  const S=(D.setups&&D.setups[asSel])||[],L=(D.levels&&D.levels[asSel])||[];
+  $('bSet').innerHTML=S.map(x=>`<div class="panel setup"><div class="row"><b>${esc(x.t)}</b><span class="side ${x.d==='s'?'S':'B'}">${x.d==='s'?'SELL':'BUY'}</span></div><p class="sm" style="margin:6px 0">${esc(x.tr)}</p>
+    <div class="mini"><div><span>Entry</span><b>${esc(x.e)}</b></div><div><span>SL</span><b>${esc(x.sl)}</b></div><div><span>T1 / T2</span><b>${esc(x.t1)} / ${esc(x.t2)}</b></div></div>${x.why?`<ul class="why">${x.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}</div>`).join('')
+    +(L.length?`<div class="panel setup"><b>Key levels</b>${L.map(l=>`<div class="lv2"><span>${esc(l[1])}</span><b style="font-family:'IBM Plex Mono',monospace">${esc(l[0])}</b></div>`).join('')}</div>`:'')}
+function rest(){$('bHard').innerHTML=(D.hard||[]).map(h=>`<div class="lv2"><span>${esc(h[0])}<br><span class="mut sm">${esc(h[3])}</span></span><b style="color:${h[2]==='bull'?'var(--sky)':h[2]==='bear'?'var(--pink)':'var(--ink)'};font-family:'IBM Plex Mono',monospace;white-space:nowrap">${esc(h[1])}</b></div>`).join('');
+  let g='';$('bFac').innerHTML=D.factors.map(f=>{let o='';if(f[0]!==g){g=f[0];o+=`<div class="dh" style="color:var(--sky);margin-top:10px;font-weight:600">${esc(g)}</div>`}return o+`<details style="margin:4px 0"><summary style="cursor:pointer">${esc(f[1])} <span style="font-family:'IBM Plex Mono',monospace">${K.map((k,j)=>`<span style="color:${f[3][j]>0?'var(--sky)':f[3][j]<0?'var(--pink)':'var(--mut)'}">${k} ${f[3][j]>0?'+':''}${f[3][j]}</span>`).join(' ')}</span></summary><p class="sm mut" style="margin:4px 0">${esc(f[2])}</p></details>`}).join('');
+  $('bStory').innerHTML=(D.story||[]).map(s=>`<div class="lv2"><b style="white-space:nowrap;margin-right:10px">${esc(s[0])}</b><span style="text-align:right">${esc(s[1])}</span></div>`).join('')}
+$('bImp').addEventListener('click',e=>{const b=e.target.closest('button');if(b){imp=b.dataset.i;cal()}});
+$('bAs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){asSel=b.dataset.a;setups()}});
+async function loadSnap(){const r=await fetch('./index.html',{cache:'no-store'});const t=await r.text();const a=t.indexOf('/*DATA-START*/'),b=t.indexOf('/*DATA-END*/');if(a<0||b<0)throw 0;
+  D=new Function(t.slice(a+14,b)+';return D')();const m=/<p hidden id="headSnap">([\s\S]*?)<\/p>/.exec(t);HEAD=m?m[1].replace(/<[^>]+>/g,''):''}
+async function techAll(){for(const k of K){try{TS[k]=await tech(k)}catch(e){}}if(D)cards()}
+(async()=>{try{await loadSnap();head();cards();rot();cal();scn();setups();rest()}catch(e){$('bHead').textContent='Snapshot load nahi hua. Page refresh karo.'}
+  await techAll();setInterval(techAll,60000);setInterval(async()=>{try{await loadSnap();head();cards();rot();cal();scn();setups();rest()}catch(e){}},30*6e4)})();
+}
+</script>
+
 </body>
 </html>
