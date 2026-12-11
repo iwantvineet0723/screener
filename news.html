@@ -191,6 +191,9 @@ details li{margin:4px 0}
       <div class="ctl" style="margin-top:0"><input id="avKey" type="password" placeholder="Alpha Vantage API key" autocomplete="off" style="min-height:42px;font-size:16px;background:#0c1517;border:1px solid var(--line);border-radius:10px;padding:0 12px;color:var(--ink);flex:1;min-width:180px"><button class="pill" id="avSave">Save</button><button class="pill" id="avNow">Abhi update</button></div>
       <div id="avOut" class="sm" style="margin-top:10px"></div>
       <div id="avNews" style="margin-top:6px"></div>
+      <div style="margin-top:14px;border-top:1px solid rgba(34,240,214,.15);padding-top:10px"><b>Auto macro (free, roz 1 baar)</b>
+      <p class="sm mut" style="margin:4px 0 6px">Isi key se US 10Y yield, Fed rate, CPI, berozgari, NFP aur EUR/USD laata hai. Jab daily snapshot purana hota hai, ye uski jagah le leta hai.</p>
+      <div id="amOut" class="sm"></div></div>
     </div>
 
     <p class="sm mut" id="bNote"></p>
@@ -691,7 +694,8 @@ async function avRun(force){const key=avK();
   let c=null;try{c=JSON.parse(localStorage.getItem('nst-avc')||'null')}catch(e){}
   if(!force&&c&&Date.now()-c.at<(c.src==='rss'?36e5:3*36e5)){NS=c.ns;avShow(c.at,c.src);cards();return}
   $('avOut').textContent='News padh raha hai…';let src='av',out=null,err='';
-  if(key){try{out={};for(const [k,t] of [['GOLD','GLD'],['USD','FOREX:USD'],['BTC','CRYPTO:BTC']]){out[k]=avScore(await avQ(t,key),t)}}catch(e){out=null;err=String(e.message||e)}}
+  let prem=false;try{prem=localStorage.getItem('nst-avprem')==='1'}catch(e){}
+  if(key&&!prem){try{out={};for(const [k,t] of [['GOLD','GLD'],['USD','FOREX:USD'],['BTC','CRYPTO:BTC']]){out[k]=avScore(await avQ(t,key),t)}}catch(e){out=null;err=String(e.message||e);if(/premium/i.test(err))try{localStorage.setItem('nst-avprem','1')}catch(x){}}}
   if(!out){try{out=await rssRun();src='rss'}catch(e){err+=' '+String(e.message||e)}}
   if(out){NS=out;try{localStorage.setItem('nst-avc',JSON.stringify({at:Date.now(),ns:out,src}))}catch(e){}avShow(Date.now(),src);cards()}
   else{$('avOut').textContent='News load nahi hui. Thodi der baad "Abhi update" dabao.'+(c?' Purana result dikha raha hoon.':'');if(c){NS=c.ns;avShow(c.at,c.src)}}}
@@ -705,20 +709,41 @@ async function avRunOld(force){const key=avK();if(!key){return}
 function avShow(at,src){const f=v=>v===null?'n/a':(v>0?'+':'')+v,L={GOLD:'Gold news',USD:'US Dollar news',BTC:'Bitcoin news'};
   $('avOut').innerHTML=Object.keys(NS).map(k=>`<span style="margin-right:14px">${L[k]}: <b style="color:${col(NS[k].v||0)}">${f(NS[k].v)}</b> <span class="mut">(${NS[k].n} news)</span></span>`).join('')+`<div class="mut" style="margin-top:4px">Source: ${src==='av'?'Alpha Vantage sentiment':'Google News headlines (free, bina key)'} · Update: ${new Date(at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})} IST</div>`;
   $('avNews').innerHTML=Object.values(NS).flatMap(x=>x.H).slice(0,8).map(h=>`<div class="lv2"><a href="${esc(h.u)}" style="color:var(--ink);text-decoration:none">${esc(h.t)}</a><b style="color:${h.sc>0.15?'var(--sky)':h.sc<-0.15?'var(--pink)':'var(--mut)'};margin-left:8px">${h.sc>0.15?'▲':h.sc<-0.15?'▼':'•'}</b></div>`).join('')}
+
+let AM=null;
+async function avF(fn,extra,key){const r=await fetch(`https://www.alphavantage.co/query?function=${fn}${extra}&apikey=${encodeURIComponent(key)}`);const j=await r.json();if(j.Information||j.Note||j['Error Message'])throw new Error(j.Information||j.Note||j['Error Message']);return j}
+const ser=j=>(j.data||[]).map(x=>[x.date,+x.value]).filter(x=>!isNaN(x[1]));
+const cl=v=>Math.max(-1,Math.min(1,v));
+async function amRun(force){const key=avK();if(!key){$('amOut').textContent='Alpha Vantage key daalo (upar), tab auto macro chalega.';return}
+  let c=null;try{c=JSON.parse(localStorage.getItem('nst-am')||'null')}catch(e){}
+  if(!force&&c&&Date.now()-c.at<20*36e5){AM=c.am;amShow(c.at);cards();return}
+  $('amOut').textContent='Economic data la raha hai…';const F=[];
+  const tasks=[
+   ['US 10Y yield',async()=>{const d=ser(await avF('TREASURY_YIELD','&interval=daily&maturity=10year',key));const ch=d[0][1]-d[Math.min(20,d.length-1)][1];return [cl(-ch/0.25),`${d[0][1].toFixed(2)}% (1 mahine mein ${ch>=0?'+':''}${ch.toFixed(2)})`]}],
+   ['Fed rate',async()=>{const d=ser(await avF('FEDERAL_FUNDS_RATE','&interval=monthly',key));const ch=d[0][1]-d[Math.min(3,d.length-1)][1];return [cl(-ch/0.25),`${d[0][1].toFixed(2)}% (3 mahine mein ${ch>=0?'+':''}${ch.toFixed(2)})`]}],
+   ['CPI inflation',async()=>{const d=ser(await avF('CPI','&interval=monthly',key));const yy=i=>(d[i][1]/d[i+12][1]-1)*100;const a=yy(0),b=yy(3);return [cl(-(a-b)/0.5),`${a.toFixed(1)}% YoY (3 mahine pehle ${b.toFixed(1)}%)`]}],
+   ['Berozgari',async()=>{const d=ser(await avF('UNEMPLOYMENT','',key));const ch=d[0][1]-(d[3][1]+d[4][1]+d[5][1])/3;return [cl(ch/0.3),`${d[0][1].toFixed(1)}% (${ch>=0?'+':''}${ch.toFixed(1)})`]}],
+   ['NFP jobs',async()=>{const d=ser(await avF('NONFARM_PAYROLL','',key));const avg=((d[0][1]-d[1][1])+(d[1][1]-d[2][1])+(d[2][1]-d[3][1]))/3;return [cl((150-avg)/100),`3 mahine avg ${Math.round(avg)}K jobs`]}],
+   ['EUR/USD (Dollar)',async()=>{const j=await avF('FX_DAILY','&from_symbol=EUR&to_symbol=USD',key);const t=j['Time Series FX (Daily)']||{},k=Object.keys(t).sort().reverse(),a=+t[k[0]]['4. close'],b=+t[k[Math.min(20,k.length-1)]]['4. close'],pc=(a/b-1)*100;return [cl(pc/1.5),`${a.toFixed(4)} (1 mahine ${pc>=0?'+':''}${pc.toFixed(2)}%: dollar ${pc>0?'kamzor':'mazboot'})`]}]];
+  for(const [n,fn] of tasks){try{const [v,t]=await fn();F.push({n,v,t})}catch(e){F.push({n,v:null,t:'data nahi mila'})}}
+  const ok=F.filter(f=>f.v!==null);
+  if(!ok.length){$('amOut').textContent='Economic data nahi mila (shayad free limit khatam ya premium). Kal dobara try hoga.'+(c?' Purana result dikha raha hoon.':'');if(c){AM=c.am;amShow(c.at)}return}
+  const g=Math.round(ok.reduce((x,f)=>x+f.v,0)/ok.length*100);AM={g,F};try{localStorage.setItem('nst-am',JSON.stringify({at:Date.now(),am:AM}))}catch(e){}amShow(Date.now());cards()}
+function amShow(at){$('amOut').innerHTML=`<div>Auto macro score (Gold/Silver/BTC ke liye): <b style="color:${col(AM.g)}">${AM.g>0?'+':''}${AM.g} · ${verdict(AM.g)}</b></div>`+AM.F.map(f=>`<div class="lv2"><span>${esc(f.n)} <span class="mut">· ${esc(f.t)}</span></span><b style="color:${f.v===null?'var(--mut)':f.v>.15?'var(--sky)':f.v<-.15?'var(--pink)':'var(--mut)'}">${f.v===null?'–':f.v>.15?'▲':f.v<-.15?'▼':'•'}</b></div>`).join('')+`<div class="mut" style="margin-top:4px">Update: ${new Date(at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})} IST · ▲ = Gold/BTC ke liye achha</div>`}
 function newsBias(k){if(!NS)return null;const g=NS.GOLD&&NS.GOLD.v,u=NS.USD&&NS.USD.v,b=NS.BTC&&NS.BTC.v;
   if(k==='BTC')return b===null&&u===null?null:Math.round((b||0)*.7-(u||0)*.3);return g===null&&u===null?null:Math.round((g||0)*.6-(u||0)*.4)}
 $('avKey').value=avK();
-$('avSave').addEventListener('click',()=>{try{localStorage.setItem('nst-avkey',$('avKey').value.trim())}catch(e){}avRun(true)});
+$('avSave').addEventListener('click',()=>{try{localStorage.setItem('nst-avkey',$('avKey').value.trim());localStorage.removeItem('nst-avprem')}catch(e){}avRun(true);amRun(true)});
 $('avNow').addEventListener('click',()=>avRun(true));
 function cards(){const F=fs(base()),{a,w}=fw();
-  $('bCards').innerHTML=K.map(k=>{const T=TS[k],nb=newsBias(k),snap=F[k],mac=nb===null?snap:w?Math.round((snap*w+nb)/(w+1)):nb,mw=nb===null?w:1,tc=T?T.s:null,ov=tc===null?Math.round(mac*(mw?1:0)):Math.round((tc*.5+mac*.5*mw)/(.5+.5*mw)),pos=(ov+100)/2;
+  $('bCards').innerHTML=K.map(k=>{const T=TS[k],nb=newsBias(k),am=AM?AM.g:null,snap0=F[k],snap=am===null?snap0:Math.round(snap0*w+am*(1-w)),w0=am===null?w:1,mac=nb===null?snap:w0?Math.round((snap*w0+nb)/(w0+1)):nb,mw=nb===null?w0:1,tc=T?T.s:null,ov=tc===null?Math.round(mac*(mw?1:0)):Math.round((tc*.5+mac*.5*mw)/(.5+.5*mw)),pos=(ov+100)/2;
     const top=D.factors.map((f,i)=>({n:f[1],v:f[3][K.indexOf(k)]*D.assets[k].w[i]})).filter(x=>Math.sign(x.v)===Math.sign(ov||1)&&x.v).sort((x,y)=>Math.abs(y.v)-Math.abs(x.v)).slice(0,3);
     return `<div class="panel bcard"><div class="row"><b style="font:600 18px 'Space Grotesk',sans-serif">${esc(D.assets[k].name)}</b><span class="sm mut">${PX[k]?'Live '+PX[k].toLocaleString('en-US',{maximumFractionDigits:2}):esc(D.assets[k].px)}</span></div>
     <div class="vd" style="color:${col(ov)};text-shadow:0 0 16px ${col(ov)}">${verdict(ov)}</div><div class="sm mut">Overall bias ${ov>0?'+':''}${ov} / 100 · ${ov>=25?'flow upar ki taraf':ov<=-25?'flow neeche ki taraf':'abhi saaf direction nahi'}</div>
     <div class="meter"><i style="left:${pos}%"></i></div>
-    <div class="mini"><div><span>Technical (live)</span><b style="color:${tc===null?'var(--mut)':col(tc)}">${tc===null?'n/a':(tc>0?'+':'')+tc}</b></div><div><span>Macro (snapshot ${Math.round(w*100)}%)</span><b style="color:${col(mac)}">${mac>0?'+':''}${mac}</b></div><div><span>News (live)</span><b style="color:${nb===null?'var(--mut)':col(nb)}">${nb===null?'load…':(nb>0?'+':'')+nb}</b></div></div>
+    <div class="mini"><div><span>Technical (live)</span><b style="color:${tc===null?'var(--mut)':col(tc)}">${tc===null?'n/a':(tc>0?'+':'')+tc}</b></div><div><span>Macro (${AM?(w>=1?'snapshot':w>0?'snapshot+auto':'auto'):'snapshot '+Math.round(w*100)+'%'})</span><b style="color:${col(mac)}">${mac>0?'+':''}${mac}</b></div><div><span>News (live)</span><b style="color:${nb===null?'var(--mut)':col(nb)}">${nb===null?'load…':(nb>0?'+':'')+nb}</b></div></div>
     ${top.length?`<ul class="why">${top.map(x=>`<li>${esc(x.n)}</li>`).join('')}</ul>`:''}</div>`}).join('');
-  $('bNote').textContent=(a>7?'⚠ Macro/news snapshot ek hafte se purana hai, isliye bias sirf live technical se ban raha hai. ':a>3?'Macro snapshot kuch din purana hai, uska asar aadha kiya gaya hai. ':'')+'Silver ka live technical yahan nahi hai (sirf macro). Bias direction ka idea hai, guarantee nahi. Badi news ke 15–30 min baad hi trade lo.'}
+  $('bNote').textContent=(a>7?(AM?'Daily snapshot purana hai, isliye macro ab Auto macro (live economic data) se ban raha hai. ':'⚠ Macro/news snapshot ek hafte se purana hai, isliye bias live technical aur news se ban raha hai. '):a>3?'Macro snapshot kuch din purana hai, uska asar aadha kiya gaya hai. ':'')+'Silver ka live technical yahan nahi hai (sirf macro). Bias direction ka idea hai, guarantee nahi. Badi news ke 15–30 min baad hi trade lo.'}
 function head(){const {a}=fw(),d=Math.floor(a),b=$('bAge');b.textContent=d<1?'aaj ka':d+' din purana';b.style.background=a<2?'rgba(34,240,214,.2)':a<7?'rgba(255,195,90,.25)':'rgba(255,77,94,.25)';
   $('bHead').textContent=HEAD||D.stamp;
   const tick=()=>{const ms=D.next.t-Date.now();$('bNext').textContent=ms>0?`Agla bada event: ${D.next.name} · ${Math.floor(ms/36e5)}h ${Math.floor(ms%36e5/6e4)}m baaki`:`Last event: ${D.next.name}`};tick();setInterval(tick,30000)}
@@ -745,7 +770,7 @@ $('bAs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){a
 async function loadSnap(){const r=await fetch('./index.html',{cache:'no-store'});const t=await r.text();const a=t.indexOf('/*DATA-START*/'),b=t.indexOf('/*DATA-END*/');if(a<0||b<0)throw 0;
   D=new Function(t.slice(a+14,b)+';return D')();const m=/<p hidden id="headSnap">([\s\S]*?)<\/p>/.exec(t);HEAD=m?m[1].replace(/<[^>]+>/g,''):''}
 async function techAll(){for(const k of K){try{TS[k]=await tech(k)}catch(e){}}if(D)cards()}
-(async()=>{avRun(false);setInterval(()=>avRun(false),30*6e4);try{await loadSnap();head();cards();rot();cal();scn();setups();rest()}catch(e){$('bHead').textContent='Snapshot load nahi hua. Page refresh karo.'}
+(async()=>{avRun(false);amRun(false);setInterval(()=>amRun(false),3*36e5);setInterval(()=>avRun(false),30*6e4);try{await loadSnap();head();cards();rot();cal();scn();setups();rest()}catch(e){$('bHead').textContent='Snapshot load nahi hua. Page refresh karo.'}
   await techAll();setInterval(techAll,60000);setInterval(async()=>{try{await loadSnap();head();cards();rot();cal();scn();setups();rest()}catch(e){}},30*6e4)})();
 }
 </script>
