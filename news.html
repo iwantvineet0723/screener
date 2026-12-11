@@ -144,10 +144,10 @@ details li{margin:4px 0}
     <div class="ctl"><label for="cost" class="mut sm">Trading cost</label><select id="cost"><option value="prop">Prop firm (Gold 0.02%, BTC 0.05% per side)</option><option value="bin">Binance (0.1% per side)</option></select><button class="pill" id="notif" aria-pressed="false">Naye signal par alert</button></div>
     <div class="panel" style="margin-top:16px;padding:14px">
       <h3 style="font:600 18px 'Space Grotesk',sans-serif;margin:0">Auto strategy finder · prop jaldi pass mode</h3>
-      <p class="sm mut" style="margin:6px 0 10px">Gold aur BTC par ~800 strategies (15m, 1h, 4h · EMA cross aur trend pullback · alag SL, target, breakeven, filters). Sakht shart: kam se kam 300 asli trades, 55%+ win rate, PF 1.2+, dono pairs par Train (pehla 70%) aur Test (naya 30%) dono mein profit. Inme se jo <b>neeche simulator ki settings</b> (default: 1 mahina) mein sabse zyada pass chance de, wo engine mein lag jaati hai.</p>
+      <p class="sm mut" style="margin:6px 0 10px">Gold aur BTC par 1000+ strategies (15m, 1h, 4h · EMA cross aur trend pullback · alag SL, target, breakeven, filters). Sakht shart: kam se kam 300 asli trades, 55%+ win rate, PF 1.2+, dono pairs par Train (pehla 70%) aur Test (naya 30%) dono mein profit. Inme se jo <b>neeche simulator ki settings</b> (default: 1 mahina) mein sabse zyada pass chance de, wo apne aap engine mein lag jaati hai. Kisi aur ko lagana ho to uski row mein "Lagao" dabao. Har 7 din mein ye search khud dobara chalti hai.</p>
       <div class="ctl" style="margin-top:0"><button id="fRun" style="min-height:46px;padding:0 20px;border-radius:23px;border:0;background:var(--sky);color:#00110e;font-weight:700">Nayi strategy dhundo</button><button class="pill" id="fReset">Default wapas</button></div>
       <div id="fMsg" class="sm mut" style="margin-top:10px"></div>
-      <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Strategy</th><th>Win%</th><th>PF</th><th>Total trades</th><th>Trades/mahina</th><th>Train R Gold / BTC</th><th>Test R Gold / BTC</th><th>Pass chance</th></tr></thead><tbody id="fT"></tbody></table></div>
+      <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Strategy</th><th>Win%</th><th>PF</th><th>Total trades</th><th>Trades/mahina</th><th>Train R Gold / BTC</th><th>Test R Gold / BTC</th><th>Pass chance</th><th>Chuno</th></tr></thead><tbody id="fT"></tbody></table></div>
     </div>
 
     <div id="engMsg" class="mut sm" style="margin-top:10px">Binance se 2020 se ab tak ka data load ho raha hai (30-60 sec)…</div>
@@ -469,11 +469,15 @@ function prop(){const R=lastDone.map(t=>t.R);if(R.length<20){$('pOut').innerHTML
 
 function passChance(T){const R=T.map(t=>t.R);if(R.length<20)return 0;const t0=Math.min(...T.map(t=>t.t));const g=id=>+$(id).value,r=g('pRisk'),tg=g('pTgt'),dd=g('pDD'),tm=g('pTime'),months=(Date.now()-t0)/2.63e9,lim=tm?Math.max(1,Math.round(R.length/months*tm)):400;let pass=0;
   for(let k=0;k<2000;k++){let eq=0,n=0;while(n<lim){eq+=R[Math.random()*R.length|0]*r;n++;if(eq>=tg){pass++;break}if(eq<=-dd)break}}return Math.round(pass/20)}
+let TOP=[];
+$('fT').addEventListener('click',e=>{const b=e.target.closest('.use');if(!b)return;const r=TOP[+b.dataset.i];if(!r)return;P=r.p;try{localStorage.setItem('nst-strat9',JSON.stringify(P))}catch(x){}render();
+  $('fT').querySelectorAll('.use').forEach(x=>{x.textContent='Lagao';x.closest('tr').style.background=''});b.textContent='Live ✓';b.closest('tr').style.background='rgba(34,240,214,.10)';
+  $('fMsg').textContent='Aapki chuni strategy engine mein lag gayi: '+desc(P);document.getElementById('engine').scrollIntoView({behavior:'smooth'})});
 async function findStrat(){
   const btn=$('fRun');btn.disabled=true;const G=[];
   for(const tf of ['15m','1h','4h']){
-    for(const [fast,slow] of [[10,50],[20,100],[20,200],[50,200]])for(const k of [2,3])for(const tp of [1,1.5,2,0])for(const flt of [0,1])for(const adx of [0,25])G.push({fam:'x',tf,fast,slow,k,tp,flt,adx,ses:tf==='4h'?0:1});
-    for(const lvl of [35,40,45])for(const k of [1.5,2,3])for(const tp of [1,1.5,2])for(const be of [0,1])for(const flt of [0,1])G.push({fam:'pb',tf,lvl,k,tp,be,flt,adx:0,ses:tf==='4h'?0:1});}
+    for(const [fast,slow] of [[9,21],[10,50],[20,50],[20,100],[20,200],[50,200]])for(const k of [2,3])for(const tp of [1,1.5,2,0])for(const flt of [0,1])for(const adx of [0,25])G.push({fam:'x',tf,fast,slow,k,tp,flt,adx,ses:tf==='4h'?0:1});
+    for(const lvl of [35,40,45])for(const k of [1.5,2,3])for(const tp of [0.75,1,1.5,2])for(const be of [0,1])for(const flt of [0,1])G.push({fam:'pb',tf,lvl,k,tp,be,flt,adx:0,ses:tf==='4h'?0:1});}
   const res=[];
   for(let g=0;g<G.length;g++){const p=G[g],r={p,tr:[],te:[]},A=[];
     for(const q of PAIRS){const b=closed(D[q[0]+p.tf]),sp=b[0].t+(b[b.length-1].t-b[0].t)*.7,T=run(q[0],p).filter(t=>!t.open);A.push(...T);r.tr.push(st(T.filter(t=>t.t<sp)));r.te.push(st(T.filter(t=>t.t>=sp)))}
@@ -482,8 +486,8 @@ async function findStrat(){
   let lvlW=55,ok=res.filter(r=>r.S.n>=300&&r.S.w>=lvlW&&r.S.pf>=1.2&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0));
   let relaxed=false;if(!ok.length){relaxed=true;lvlW=50;ok=res.filter(r=>r.S.n>=150&&r.S.w>=lvlW&&r.S.pf>=1.1&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0))}
   ok.forEach(r=>r.pc=passChance(r.A));ok.sort((a,b)=>b.pc-a.pc||b.S.pf-a.S.pf);
-  const top=ok.slice(0,10),pick=top[0];
-  $('fT').innerHTML=top.map(r=>`<tr${r===pick?' style="background:rgba(34,240,214,.10)"':''}><td>${esc(desc(r.p))}</td><td class="n">${Math.round(r.S.w)}%</td><td class="n">${r.S.pf.toFixed(2)}</td><td class="n">${r.S.n}</td><td class="n">${r.pm.toFixed(1)}</td><td class="n">${r.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${r.te.map(x=>sg(x.net)).join(' / ')}</td><td class="n pass">${r.pc}%</td></tr>`).join('')||'<tr><td colspan="8" class="mut">Koi strategy shartein poori nahi kar payi.</td></tr>';
+  const top=ok.slice(0,10),pick=top[0];TOP=top;
+  $('fT').innerHTML=top.map(r=>`<tr${r===pick?' style="background:rgba(34,240,214,.10)"':''}><td>${esc(desc(r.p))}</td><td class="n">${Math.round(r.S.w)}%</td><td class="n">${r.S.pf.toFixed(2)}</td><td class="n">${r.S.n}</td><td class="n">${r.pm.toFixed(1)}</td><td class="n">${r.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${r.te.map(x=>sg(x.net)).join(' / ')}</td><td class="n pass">${r.pc}%</td><td><button class="pill use" data-i="${top.indexOf(r)}">${r===pick?'Live ✓':'Lagao'}</button></td></tr>`).join('')||'<tr><td colspan="9" class="mut">Koi strategy shartein poori nahi kar payi.</td></tr>';
   try{localStorage.setItem('nst-last9',String(Date.now()));localStorage.setItem('nst-costrun',CM)}catch(e){}
   if(pick){P=pick.p;try{localStorage.setItem('nst-strat9',JSON.stringify(P))}catch(e){}render();
     $('fMsg').textContent=`${G.length} strategies test hui. ${ok.length} ne sakht shartein (${lvlW}%+ win, ${relaxed?'150':'300'}+ trades, dono pairs Train+Test profit) poori ki${relaxed?' (55% wali koi nahi mili, isliye 50% shart lagayi)':''}. Sabse zyada pass chance wali engine mein laga di: ${desc(P)}.`}
