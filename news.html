@@ -224,7 +224,7 @@ details li{margin:4px 0}
     <h2>Swing high / low signals</h2>
     <p class="lead" style="margin:0">Har <b>swing low par BUY</b> aur har <b>swing high par SELL</b>, Gold (PAXG) aur BTC par, 4h · 1h · 15m · 5m · 1m chart. Swing tab pakka maana jaata hai jab uske baad N candles us high/low ko na todein (repaint nahi hota).</p>
     <div class="ctl"><button id="swRun" style="min-height:46px;padding:0 20px;border-radius:23px;border:0;background:var(--sky);color:#00110e;font-weight:700">Test chalao (5 timeframes)</button></div>
-    <div id="swMsg" class="sm mut" style="margin-top:10px">Button dabao: app 4h (4 saal), 1h (2 saal), 15m (6 mahine), 5m (2 mahine), 1m (2 hafte) ka asli data laake 4h/1h par 90 aur 15m/5m/1m par 360 versions (swing reversal, structure breakout, 1h/4h trend filter, London/NY session) test karega, cost ke baad.</div>
+    <div id="swMsg" class="sm mut" style="margin-top:10px">Button dabao: app 4h (4 saal), 1h (2 saal), 15m (6 mahine), 5m (2 mahine), 1m (2 hafte) ka asli data laake 4h/1h par 252 aur 15m/5m/1m par 528 versions (swing reversal, structure breakout, 1h/4h trend filter, London/NY session) test karega, cost ke baad.</div>
     <h3 style="margin-top:20px;font:600 18px 'Space Grotesk',sans-serif">Timeframe-wise result</h3>
     <div class="scroll panel" style="margin-top:8px"><table><thead><tr><th>Timeframe</th><th>Best version</th><th>Trades/din</th><th>Win%</th><th>PF</th><th>Net R</th><th>Train R</th><th>Test R</th><th>Result</th></tr></thead><tbody id="swT"></tbody></table></div>
     <h3 style="margin-top:20px;font:600 18px 'Space Grotesk',sans-serif">Abhi ke swing signals</h3>
@@ -239,6 +239,7 @@ details li{margin:4px 0}
       <li><b>Swing trailing SL:</b> target nahi; har naya swing low (BUY mein) banne par SL uske neeche khisak jaata hai.</li>
       <li><b>Trend filter:</b> EMA 200, ya EMA 200 + 800 dono same side.</li>
       <li><b>Bade timeframe ki direction (15m/5m/1m):</b> trade sirf tab jab 1h ya 4h chart par price EMA 200 ke same side ho aur EMA 200, EMA 800 ke same side ho.</li>
+      <li><b>High win-rate:</b> har timeframe ka woh PASS version jiska win rate 50%+ ho (chhota target 0.75R/1R ya 1R par breakeven). Mile to live signals usi se aate hain, warna best profit wale se.</li>
       <li><b>London/NY time:</b> entry sirf 07:00–17:00 UTC (IST 12:30 PM–10:30 PM).</li>
       <li>Ek pair par ek time ek trade. Cost: Gold 0.02%, BTC 0.05% per side. Train = pehla 70% data, Test = baaki 30%. PASS = dono pairs par Train aur Test mein profit, PF 1.15+, 30+ trades.</li>
     </ul></details>
@@ -824,9 +825,10 @@ function sw(sym,b,p){const {a,e2,e8}=pre(sym,b),N=p.n,T=[],P=[],HS=p.h?htfS(sym,
     if(isL&&isH){isL=false;isH=false}
     if(isL){P.push({i:c,t:'L',p:b[c].l,ci:i});lastL={p:b[c].l,i:c,used:0}}if(isH){P.push({i:c,t:'H',p:b[c].h,ci:i});lastH={p:b[c].h,i:c,used:0}}
     if(tr){const up=tr.d>0;let px=null,why='';
-      if(up?x.l<=tr.sl:x.h>=tr.sl){px=up?Math.min(x.o,tr.sl):Math.max(x.o,tr.sl);why=tr.tsl?'Trailing SL':'SL hit'}
+      if(up?x.l<=tr.sl:x.h>=tr.sl){px=up?Math.min(x.o,tr.sl):Math.max(x.o,tr.sl);why=tr.tsl?'Trailing SL':tr.bm?'Breakeven':'SL hit'}
       else if(tr.tp&&(up?x.h>=tr.tp:x.l<=tr.tp)){px=tr.tp;why='Target hit'}
       else if(!p.tp&&i-tr.i>=60*N){px=x.c;why='Time exit'}else if(p.tp&&i-tr.i>=12*N){px=x.c;why='Time exit'}
+      if(px===null&&p.be&&!tr.bm&&(up?x.h>=tr.e+tr.risk:x.l<=tr.e-tr.risk)){tr.bm=1;if(up?tr.e>tr.sl:tr.e<tr.sl)tr.sl=tr.e}
       if(px===null&&!p.tp){if(up&&isL&&b[c].l-.2*a[i]>tr.sl&&b[c].l<x.c){tr.sl=b[c].l-.2*a[i];tr.tsl=1}if(!up&&isH&&b[c].h+.2*a[i]<tr.sl&&b[c].h>x.c){tr.sl=b[c].h+.2*a[i];tr.tsl=1}}
       if(px!==null){tr.R=tr.d*(px-tr.e)/tr.risk-2*COST[sym]*tr.e/tr.risk;tr.why=why;tr.x=px;T.push(tr);tr=null}continue}
     let d=0,sl=0;
@@ -838,14 +840,15 @@ function sw(sym,b,p){const {a,e2,e8}=pre(sym,b),N=p.n,T=[],P=[],HS=p.h?htfS(sym,
 function st(T){let w=0,gp=0,gl=0,cum=0;T.forEach(t=>{if(t.R>0){w++;gp+=t.R}else gl-=t.R;cum+=t.R});return{n:T.length,w:T.length?w/T.length*100:0,pf:gl?gp/gl:gp?9:0,net:cum}}
 const sg=v=>(v>=0?'+':'')+v.toFixed(1),fp=v=>{const a=Math.abs(v);return v.toFixed(a>=1000?1:a>=10?2:4)};
 const ist=t=>new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
-const desc=p=>`${p.m==='bos'?'Structure breakout (BOS)':'Swing reversal'} N=${p.n}, ${p.tp?'target '+p.tp+'R':'swing trailing SL'}${p.tf===1?', EMA200 filter':p.tf===2?', EMA200+800 trend filter':''}${p.h?', sirf '+p.h+' trend ki direction':''}${p.ses?', sirf London/NY time':''}`;
+const desc=p=>`${p.m==='bos'?'Structure breakout (BOS)':'Swing reversal'} N=${p.n}, ${p.tp?'target '+p.tp+'R':'swing trailing SL'}${p.tf===1?', EMA200 filter':p.tf===2?', EMA200+800 trend filter':''}${p.h?', sirf '+p.h+' trend ki direction':''}${p.ses?', sirf London/NY time':''}${p.be?', 1R par breakeven':''}`;
 async function test(){const rows=[];
-  for(const [tf] of TFS){$('swMsg').textContent=`Test ho raha hai: ${tf}…`;await new Promise(z=>setTimeout(z,20));const G=[];const low=['15m','5m','1m'].includes(tf);for(const m of ['rev','bos'])for(const n of (low?[5,10,20]:[3,5,10]))for(const tp of [1,1.5,2,3,0])for(const f of (low?[0,2]:[0,1,2]))for(const h of (low?[0,'1h','4h']:[0]))for(const ses of (low?[0,1]:[0]))G.push({m,n,tp,tf:f,h,ses});
-    let best=null;for(const p of G){const r={p,tr:[],te:[],A:[]};for(const [s] of PAIRS){const b=D[s+tf];if(!b||b.length<300){r.bad=1;continue}const sp=b[0].t+(b[b.length-1].t-b[0].t)*.7,T=sw(s,b,p).T.filter(t=>!t.open);r.A.push(...T);r.tr.push(st(T.filter(t=>t.t<sp)));r.te.push(st(T.filter(t=>t.t>=sp)))}
-      if(r.bad)continue;r.S=st(r.A);r.ok=r.S.n>=30&&r.S.pf>=1.15&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0);r.sc=(r.ok?1e3:0)+r.S.pf;if(!best||r.sc>best.sc)best=r}
+  for(const [tf] of TFS){$('swMsg').textContent=`Test ho raha hai: ${tf}…`;await new Promise(z=>setTimeout(z,20));const G=[];const low=['15m','5m','1m'].includes(tf);for(const m of ['rev','bos'])for(const n of (low?[5,10,20]:[3,5,10]))for(const tp of [0.75,1,1.5,2,3,0])for(const f of (low?[0,2]:[0,1,2]))for(const h of (low?['1h','4h']:[0]))for(const ses of (low?[0,1]:[0]))for(const be of (tp===0.75?[0]:[0,1]))G.push({m,n,tp,tf:f,h,ses,be});
+    let best=null,bw=null;for(const p of G){const r={p,tr:[],te:[],A:[]};for(const [s] of PAIRS){const b=D[s+tf];if(!b||b.length<300){r.bad=1;continue}const sp=b[0].t+(b[b.length-1].t-b[0].t)*.7,T=sw(s,b,p).T.filter(t=>!t.open);r.A.push(...T);r.tr.push(st(T.filter(t=>t.t<sp)));r.te.push(st(T.filter(t=>t.t>=sp)))}
+      if(r.bad)continue;r.S=st(r.A);r.ok=r.S.n>=30&&r.S.pf>=1.15&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0);r.sc=(r.ok?1e3:0)+r.S.pf;if(!best||r.sc>best.sc)best=r;if(r.ok&&r.S.w>=50&&(!bw||r.S.w+r.S.pf*5>bw.S.w+bw.S.pf*5))bw=r}
     if(!best){rows.push(`<tr><td><b>${tf}</b></td><td colspan="8" class="mut">Data nahi mila</td></tr>`);continue}
-    BEST[tf]=best.p;const b0=D['BTCUSDT'+tf],days=(b0[b0.length-1].t-b0[0].t)/864e5;
-    rows.push(`<tr><td><b>${tf}</b></td><td>${esc(desc(best.p))}</td><td class="n">${(best.S.n/days).toFixed(1)}</td><td class="n">${Math.round(best.S.w)}%</td><td class="n">${best.S.pf.toFixed(2)}</td><td class="n ${best.S.net>=0?'W':'L'}">${sg(best.S.net)}</td><td class="n">${best.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${best.te.map(x=>sg(x.net)).join(' / ')}</td><td class="${best.ok?'pass':'fail'}">${best.ok?'✓ PASS':'Fail (cost ke baad profit nahi)'}</td></tr>`)}
+    BEST[tf]=(bw||best).p;const b0=D['BTCUSDT'+tf],days=(b0[b0.length-1].t-b0[0].t)/864e5;
+    const R1=(r,lab)=>`<tr><td><b>${tf}</b> <span class="mut">${lab}</span></td><td>${esc(desc(r.p))}</td><td class="n">${(r.S.n/days).toFixed(1)}</td><td class="n">${Math.round(r.S.w)}%</td><td class="n">${r.S.pf.toFixed(2)}</td><td class="n ${r.S.net>=0?'W':'L'}">${sg(r.S.net)}</td><td class="n">${r.tr.map(x=>sg(x.net)).join(' / ')}</td><td class="n">${r.te.map(x=>sg(x.net)).join(' / ')}</td><td class="${r.ok?'pass':'fail'}">${r.ok?'✓ PASS':'Fail (cost ke baad profit nahi)'}</td></tr>`;
+    rows.push(R1(best,'· best profit')+(bw&&bw!==best?R1(bw,'· high win-rate ✓ live'):bw?'':`<tr><td><b>${tf}</b> <span class="mut">· high win-rate</span></td><td colspan="8" class="mut">50%+ win rate wala koi PASS version nahi mila</td></tr>`))}
   $('swT').innerHTML=rows.join('')}
 function live(){const [tf,s]=sel.split('|'),b=D[s+tf],p=BEST[tf];if(!b||!p)return;const {T,P}=sw(s,b,p),L=b.slice(-150),i0=b.length-150;
   const svg=$('swC'),W=svg.clientWidth||600,H=220,mn=Math.min(...L.map(x=>x.l)),mx=Math.max(...L.map(x=>x.h)),X=i=>(i-i0+.5)/150*W,Y=v=>H-10-(v-mn)/(mx-mn||1)*(H-20),cw=Math.max(1,W/150*.6);
@@ -854,7 +857,7 @@ function live(){const [tf,s]=sel.split('|'),b=D[s+tf],p=BEST[tf];if(!b||!p)retur
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;$('swCap').textContent=`${s==='PAXGUSDT'?'Gold':'BTC'} ${tf} · aakhri 150 candles · ▲ swing low (BUY) · ▼ swing high (SELL) · ${desc(p)}`;
   $('swO').innerHTML=PAIRS.map(([sy,nm])=>{const pp=BEST[tf],bb=D[sy+tf];if(!pp||!bb)return'';const TT=sw(sy,bb,pp).T,o=TT.find(t=>t.open),last=TT.filter(t=>!t.open).slice(-1)[0];
     return `<div class="panel tk"><div class="h"><b>${esc(nm)} · ${tf}</b>${o?`<span class="side ${o.d>0?'B':'S'}">${o.d>0?'BUY':'SELL'}</span>`:'<span class="side" style="background:#1a2426;color:var(--mut)">NO TRADE</span>'}</div>
-    ${o?`<div class="sm mut">Entry ${ist(o.t)} IST</div><div class="lv"><div><span>Entry</span>${fp(o.e)}</div><div><span>SL</span>${fp(o.sl)}</div><div><span>Target</span>${fp(o.tp)}</div></div>`:`<div class="sm mut" style="margin-top:6px">Agla swing confirm hone par signal aayega.${last?` Pichla: ${last.d>0?'BUY':'SELL'} ${ist(last.t)} → ${last.why} (${sg(last.R)}R)`:''}</div>`}</div>`}).join('')}
+    ${o?`<div class="sm mut">Entry ${ist(o.t)} IST</div><div class="lv"><div><span>Entry</span>${fp(o.e)}</div><div><span>SL</span>${fp(o.sl)}</div><div><span>Target</span>${o.tp?fp(o.tp):'Trailing'}</div></div>`:`<div class="sm mut" style="margin-top:6px">Agla swing confirm hone par signal aayega.${last?` Pichla: ${last.d>0?'BUY':'SELL'} ${ist(last.t)} → ${last.why} (${sg(last.R)}R)`:''}</div>`}</div>`}).join('')}
 function pills(){$('swP').innerHTML=TFS.flatMap(([tf])=>PAIRS.map(([s,n])=>[`${tf}|${s}`,`${s==='PAXGUSDT'?'Gold':'BTC'} ${tf}`])).map(([k,n])=>`<button class="pill" data-k="${k}" aria-pressed="${k===sel}">${n}</button>`).join('')}
 $('swP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.k;pills();live()});
 let timer=null;
