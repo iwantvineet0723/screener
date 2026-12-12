@@ -224,7 +224,7 @@ details li{margin:4px 0}
     <h2>Swing high / low signals</h2>
     <p class="lead" style="margin:0">Har <b>swing low par BUY</b> aur har <b>swing high par SELL</b>, Gold (PAXG) aur BTC par, 4h · 1h · 15m · 5m · 1m chart. Swing tab pakka maana jaata hai jab uske baad N candles us high/low ko na todein (repaint nahi hota).</p>
     <div class="ctl"><button id="swRun" style="min-height:46px;padding:0 20px;border-radius:23px;border:0;background:var(--sky);color:#00110e;font-weight:700">Test chalao (5 timeframes)</button></div>
-    <div id="swMsg" class="sm mut" style="margin-top:10px">Button dabao: app 4h (4 saal), 1h (2 saal), 15m (6 mahine), 5m (2 mahine), 1m (2 hafte) ka asli data laake har timeframe par 90 versions (swing reversal aur structure breakout) test karega, cost ke baad.</div>
+    <div id="swMsg" class="sm mut" style="margin-top:10px">Button dabao: app 4h (4 saal), 1h (2 saal), 15m (6 mahine), 5m (2 mahine), 1m (2 hafte) ka asli data laake 4h/1h par 90 aur 15m/5m/1m par 360 versions (swing reversal, structure breakout, 1h/4h trend filter, London/NY session) test karega, cost ke baad.</div>
     <h3 style="margin-top:20px;font:600 18px 'Space Grotesk',sans-serif">Timeframe-wise result</h3>
     <div class="scroll panel" style="margin-top:8px"><table><thead><tr><th>Timeframe</th><th>Best version</th><th>Trades/din</th><th>Win%</th><th>PF</th><th>Net R</th><th>Train R</th><th>Test R</th><th>Result</th></tr></thead><tbody id="swT"></tbody></table></div>
     <h3 style="margin-top:20px;font:600 18px 'Space Grotesk',sans-serif">Abhi ke swing signals</h3>
@@ -238,6 +238,8 @@ details li{margin:4px 0}
       <li><b>Structure breakout (BOS):</b> price pichla confirm swing high tode (close upar) = BUY, SL pichle swing low ke neeche. Swing low tode = SELL.</li>
       <li><b>Swing trailing SL:</b> target nahi; har naya swing low (BUY mein) banne par SL uske neeche khisak jaata hai.</li>
       <li><b>Trend filter:</b> EMA 200, ya EMA 200 + 800 dono same side.</li>
+      <li><b>Bade timeframe ki direction (15m/5m/1m):</b> trade sirf tab jab 1h ya 4h chart par price EMA 200 ke same side ho aur EMA 200, EMA 800 ke same side ho.</li>
+      <li><b>London/NY time:</b> entry sirf 07:00–17:00 UTC (IST 12:30 PM–10:30 PM).</li>
       <li>Ek pair par ek time ek trade. Cost: Gold 0.02%, BTC 0.05% per side. Train = pehla 70% data, Test = baaki 30%. PASS = dono pairs par Train aur Test mein profit, PF 1.15+, 30+ trades.</li>
     </ul></details>
   </div>
@@ -812,9 +814,11 @@ async function get(sym,iv,days){let out=[],st=Date.now()-days*864e5;while(true){
 const ema=(a,n)=>{const k=2/(n+1),o=[];let e=a[0];a.forEach((v,i)=>{e=i?v*k+e*(1-k):v;o.push(e)});return o};
 const atrA=(b,n=14)=>{const o=[];let a=0;b.forEach((x,i)=>{const tr=i?Math.max(x.h-x.l,Math.abs(x.h-b[i-1].c),Math.abs(x.l-b[i-1].c)):x.h-x.l;a=i<n?(a*i+tr)/(i+1):(a*(n-1)+tr)/n;o.push(a)});return o};
 const EC={};
+function htfS(sym,tf,b){const k='h'+sym+tf+b.length+(b[0]?b[0].t:0);if(EC[k])return EC[k];const H=(D[sym+tf]||[]).filter(x=>x.ct<Date.now());const c=H.map(x=>x.c),e2=ema(c,200),e8=ema(c,800),S=H.map((x,i)=>i<800?0:x.c>e2[i]&&e2[i]>e8[i]?1:x.c<e2[i]&&e2[i]<e8[i]?-1:0),o=new Int8Array(b.length);let j=-1;
+  for(let i=0;i<b.length;i++){while(j+1<H.length&&H[j+1].ct<=b[i].ct)j++;o[i]=j>=0?S[j]:0}return EC[k]=o}
 function pre(sym,b){const k=sym+b.length+(b[0]?b[0].t:0);if(EC[k])return EC[k];const c=b.map(x=>x.c);return EC[k]={a:atrA(b),e2:ema(c,200),e8:ema(c,800)}}
-function sw(sym,b,p){const {a,e2,e8}=pre(sym,b),N=p.n,T=[],P=[];let tr=null,lastH=null,lastL=null;
-  const trendOK=(d,i)=>!p.tf||(p.tf===1?(d>0?b[i].c>e2[i]:b[i].c<e2[i]):(d>0?b[i].c>e8[i]&&e2[i]>e8[i]:b[i].c<e8[i]&&e2[i]<e8[i]));
+function sw(sym,b,p){const {a,e2,e8}=pre(sym,b),N=p.n,T=[],P=[],HS=p.h?htfS(sym,p.h,b):null,HR=p.ses?b.map(x=>new Date(x.t).getUTCHours()):null;let tr=null,lastH=null,lastL=null;
+  const trendOK=(d,i)=>(!HS||HS[i]===d)&&(!HR||(HR[i]>=7&&HR[i]<17))&&(!p.tf||(p.tf===1?(d>0?b[i].c>e2[i]:b[i].c<e2[i]):(d>0?b[i].c>e8[i]&&e2[i]>e8[i]:b[i].c<e8[i]&&e2[i]<e8[i])));
   for(let i=2*N+1;i<b.length;i++){const x=b[i],c=i-N;
     let isL=true,isH=true;for(let k=c-N;k<=c+N;k++){if(k===c)continue;if(k<c?b[k].l<b[c].l:b[k].l<=b[c].l)isL=false;if(k<c?b[k].h>b[c].h:b[k].h>=b[c].h)isH=false}
     if(isL&&isH){isL=false;isH=false}
@@ -834,9 +838,9 @@ function sw(sym,b,p){const {a,e2,e8}=pre(sym,b),N=p.n,T=[],P=[];let tr=null,last
 function st(T){let w=0,gp=0,gl=0,cum=0;T.forEach(t=>{if(t.R>0){w++;gp+=t.R}else gl-=t.R;cum+=t.R});return{n:T.length,w:T.length?w/T.length*100:0,pf:gl?gp/gl:gp?9:0,net:cum}}
 const sg=v=>(v>=0?'+':'')+v.toFixed(1),fp=v=>{const a=Math.abs(v);return v.toFixed(a>=1000?1:a>=10?2:4)};
 const ist=t=>new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
-const desc=p=>`${p.m==='bos'?'Structure breakout (BOS)':'Swing reversal'} N=${p.n}, ${p.tp?'target '+p.tp+'R':'swing trailing SL'}${p.tf===1?', EMA200 filter':p.tf===2?', EMA200+800 trend filter':''}`;
+const desc=p=>`${p.m==='bos'?'Structure breakout (BOS)':'Swing reversal'} N=${p.n}, ${p.tp?'target '+p.tp+'R':'swing trailing SL'}${p.tf===1?', EMA200 filter':p.tf===2?', EMA200+800 trend filter':''}${p.h?', sirf '+p.h+' trend ki direction':''}${p.ses?', sirf London/NY time':''}`;
 async function test(){const rows=[];
-  for(const [tf] of TFS){$('swMsg').textContent=`Test ho raha hai: ${tf} (90 versions)…`;await new Promise(z=>setTimeout(z,20));const G=[];for(const m of ['rev','bos'])for(const n of [3,5,10])for(const tp of [1,1.5,2,3,0])for(const f of [0,1,2])G.push({m,n,tp,tf:f});
+  for(const [tf] of TFS){$('swMsg').textContent=`Test ho raha hai: ${tf}…`;await new Promise(z=>setTimeout(z,20));const G=[];const low=['15m','5m','1m'].includes(tf);for(const m of ['rev','bos'])for(const n of (low?[5,10,20]:[3,5,10]))for(const tp of [1,1.5,2,3,0])for(const f of (low?[0,2]:[0,1,2]))for(const h of (low?[0,'1h','4h']:[0]))for(const ses of (low?[0,1]:[0]))G.push({m,n,tp,tf:f,h,ses});
     let best=null;for(const p of G){const r={p,tr:[],te:[],A:[]};for(const [s] of PAIRS){const b=D[s+tf];if(!b||b.length<300){r.bad=1;continue}const sp=b[0].t+(b[b.length-1].t-b[0].t)*.7,T=sw(s,b,p).T.filter(t=>!t.open);r.A.push(...T);r.tr.push(st(T.filter(t=>t.t<sp)));r.te.push(st(T.filter(t=>t.t>=sp)))}
       if(r.bad)continue;r.S=st(r.A);r.ok=r.S.n>=30&&r.S.pf>=1.15&&r.tr.every(x=>x.net>0)&&r.te.every(x=>x.net>0);r.sc=(r.ok?1e3:0)+r.S.pf;if(!best||r.sc>best.sc)best=r}
     if(!best){rows.push(`<tr><td><b>${tf}</b></td><td colspan="8" class="mut">Data nahi mila</td></tr>`);continue}
